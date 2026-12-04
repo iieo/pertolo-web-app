@@ -1,0 +1,62 @@
+name: Advisory Watch
+
+# Alle vier Stunden: direkte Abhängigkeiten aus pnpm-lock.yaml gegen die GitHub Advisory Database
+# (geprüft und ungeprüft) und die Frameworks gegen die Advisories ihres eigenen Repositorys, die
+# dort oft Tage vor pnpm audit erscheinen. Je relevanter Advisory ein Issue mit dem Label
+# advisory-watch (scripts/ci/advisory-watch.ts). Von Hand gestartet ist es standardmäßig ein
+# Probelauf, der nur ausgibt, welche Issues er öffnen würde.
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Nur ausgeben, keine Issues öffnen'
+        type: boolean
+        default: true
+
+concurrency:
+  group: advisory-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  watch:
+    name: Advisories prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # Issue je relevanter Advisory öffnen
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/ci
+            pnpm-lock.yaml
+            .nvmrc
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      # Die Dublettensuche des Skripts filtert nach diesem Label, es muss also sicher existieren.
+      - name: Label sicherstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh label create advisory-watch --color B60205 --description "Advisory für ein Framework dieses Projekts" --force
+
+      - name: Advisories prüfen, Issues öffnen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: node scripts/ci/advisory-watch.ts

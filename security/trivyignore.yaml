@@ -1,0 +1,53 @@
+# Geprüfte Trivy-Funde, die der Vulnerability Scan (.github/workflows/vulnerability-scan.yml) nicht
+# melden soll. Jeder Eintrag mit Begründung (statement) und Ablaufdatum (expired_at), damit er
+# nach dem Datum wieder auffällt. Format: https://trivy.dev/latest/docs/configuration/filtering/
+#
+# Beispiel:
+#   - id: CVE-2026-00000
+#     paths: ['pnpm-lock.yaml']
+#     statement: Nur in einem Build-Werkzeug, der betroffene Code läuft nie mit Nutzereingaben.
+#     expired_at: 2027-01-31
+#
+# Dieselben Ausnahmen wie auditConfig.ignoreGhsas in pnpm-workspace.yaml, gleiche Daten.
+vulnerabilities:
+  - id: CVE-2026-144292 # GHSA-hrxw-jjj6-2g2j
+    paths: ['pnpm-lock.yaml']
+    statement: >-
+      dompurify 3.4.18 über swagger-ui-react. Fix 3.5.0 ist erst ab 2026-12-06 14 Tage alt, dann
+      den dompurify-Override in pnpm-workspace.yaml auf '>=3.5.0 <4' heben.
+    expired_at: 2026-12-06
+  - id: CVE-2026-137199 # GHSA-ghv9-86vm-4v8m
+    paths: ['pnpm-lock.yaml']
+    statement: >-
+      cross-spawn 7.0.6 über dotenv-cli (Seed-Skripte) und über better-auth > prisma > @prisma/dev
+      > foreground-child. Beide starten nur Kindprozesse für CLI-Werkzeuge, die App ruft sie nie
+      auf. Fix 7.1.0 ist erst ab 2026-12-12 14 Tage alt, dann Override >=7.1.0.
+    expired_at: 2026-12-12
+  - id: CVE-2026-137198 # GHSA-m6qr-m48x-3xhh
+    paths: ['pnpm-lock.yaml']
+    statement: >-
+      cross-spawn 7.0.6 über dotenv-cli (Seed-Skripte) und über better-auth > prisma > @prisma/dev
+      > foreground-child. Beide starten nur Kindprozesse für CLI-Werkzeuge, die App ruft sie nie
+      auf. Fix 7.1.0 ist erst ab 2026-12-12 14 Tage alt, dann Override >=7.1.0.
+    expired_at: 2026-12-12
+  - id: CVE-2026-118663 # GHSA-rmxm-3fg6-px4f
+    paths: ['pnpm-lock.yaml']
+    statement: >-
+      @hono/node-server 1.19.19 über prisma > @prisma/dev, optionale Peer-Abhängigkeit von
+      better-auth. Fix nur in 2.x, @prisma/dev pinnt 1.19.9 exakt. Die App nutzt Drizzle,
+      `prisma dev` läuft nie.
+    expired_at: 2027-01-04
+  - id: CVE-2026-118764 # GHSA-g3hv-75wg-m249
+    paths: ['pnpm-lock.yaml']
+    statement: >-
+      minimatch 10.2.6 über swagger-client > @swagger-api/apidom-reference. Erst 1.15.0 nutzt
+      minimatch 11 und ist ab 2026-12-10 14 Tage alt. Muster kommen nur aus der eigenen
+      OpenAPI-Spezifikation.
+    expired_at: 2026-12-10
+  - id: CVE-2026-140006 # GHSA-c859-jr93-m5j4
+    paths: ['pnpm-lock.yaml']
+    statement: >-
+      minimatch 10.2.6 über swagger-client > @swagger-api/apidom-reference. Erst 1.15.0 nutzt
+      minimatch 11 und ist ab 2026-12-10 14 Tage alt. Muster kommen nur aus der eigenen
+      OpenAPI-Spezifikation.
+    expired_at: 2026-12-10

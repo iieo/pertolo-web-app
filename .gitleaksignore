@@ -1,0 +1,5 @@
+# Geprüft am 2026-12-04: Beide Werte stammen aus alten Fassungen von .env.example. Produktion nutzt
+# eigene Secrets (vom Betreiber bestätigt), AUTH_SECRET liest der Code nicht. Die Commits bleiben im
+# öffentlichen Repo, die Werte sind wertlos.
+ec5994e1c19cb033125afaf056c86b39dd552c6d:.env.example:generic-api-key:2
+ba7ceb24d4c636316db4ef9b1ade28b0a0ec07ca:.env.example:generic-api-key:4

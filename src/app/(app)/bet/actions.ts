@@ -13,6 +13,7 @@ import {
 import { eq, desc, sql, and, ne, inArray } from 'drizzle-orm';
 import { Result } from '@/util/types';
 import { getSession } from '@/lib/auth-server';
+import { toClientError } from './errors';
 
 export async function checkLoginBonus(): Promise<Result<{ awarded: boolean; amount: number }>> {
   try {
@@ -50,8 +51,7 @@ export async function checkLoginBonus(): Promise<Result<{ awarded: boolean; amou
 
     return { success: true, data: { awarded: true, amount: bonusAmount } };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Login-Bonus Prüfung fehlgeschlagen';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'checkLoginBonus') };
   }
 }
 
@@ -67,8 +67,7 @@ export async function getMyBalance(): Promise<Result<number>> {
 
     return { success: true, data: profile?.pointsBalance ?? 0 };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Kontostand konnte nicht geladen werden';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'getMyBalance') };
   }
 }
 
@@ -186,8 +185,7 @@ export async function getBets(filter?: 'open' | 'resolved' | 'mine'): Promise<
 
     return { success: true, data: result };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Wettdetails konnten nicht geladen werden';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'getBets') };
   }
 }
 
@@ -195,6 +193,9 @@ export async function getUserPointHistory(
   userId: string,
 ): Promise<Result<Array<{ date: string; balance: number }>>> {
   try {
+    const session = await getSession();
+    if (!session) return { success: false, error: 'Nicht authentifiziert' };
+
     const transactions = await db
       .select({
         amount: pointTransactionsTable.amount,
@@ -215,8 +216,6 @@ export async function getUserPointHistory(
 
     return { success: true, data: history };
   } catch (e) {
-    const message =
-      e instanceof Error ? e.message : 'Punktestand-Verlauf konnte nicht geladen werden';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'getUserPointHistory') };
   }
 }

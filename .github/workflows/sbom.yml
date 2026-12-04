@@ -1,0 +1,94 @@
+name: SBOM
+
+# Stückliste (CycloneDX) für jeden Stand, der ausgerollt wird: ein Push auf master löst den Deploy
+# außerhalb von GitHub Actions aus. Zwei Dateien als Artefakt, eine für pnpm-lock.yaml und eine für
+# das aus dem Dockerfile gebaute Image. Blockiert nichts, ein roter Lauf heißt nur: keine SBOM.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: sbom-${{ github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    name: SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    # Der Build rendert Seiten vor und liest dabei die Datenbank. Eine leere, migrierte
+    # Wegwerf-Datenbank genügt; Werte gehen als BuildKit-Secret hinein, nicht in einen Layer.
+    services:
+      postgres:
+        image: postgres:16.15-alpine@sha256:aa6cb33cf4c19c765cefcf48d96176258800870a9a1e930ad126200f9d825139
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://ci:ci@localhost:5432/ci
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Datenbank migrieren
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm db:migrate
+
+      - name: App-Image bauen
+        run: |
+          set -euo pipefail
+          BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+          export BETTER_AUTH_SECRET
+          docker build --network host --target runner \
+            --secret id=DATABASE_URL,env=DATABASE_URL \
+            --secret id=BETTER_AUTH_SECRET,env=BETTER_AUTH_SECRET \
+            -t pertolo:sbom .
+
+      - name: SBOM erzeugen
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p sbom
+          docker run --rm -v "$PWD:/src" -w /src "$TRIVY_IMAGE" fs --quiet \
+            --format cyclonedx --output "sbom/sbom-$SHA-deps.cdx.json" pnpm-lock.yaml
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock:ro -v "$PWD/sbom:/sbom" \
+            "$TRIVY_IMAGE" image --quiet --format cyclonedx \
+            --output "/sbom/sbom-$SHA-image.cdx.json" pertolo:sbom
+          for file in sbom/*.cdx.json; do
+            jq -e '.bomFormat == "CycloneDX" and (.components | length) > 0' "$file" > /dev/null \
+              || { echo "::error::$file ist keine CycloneDX-SBOM mit Komponenten"; exit 1; }
+            echo "$(basename "$file"): $(jq '.components | length' "$file") Komponenten" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: SBOM hochladen
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ github.sha }}
+          path: sbom/
+          retention-days: 90

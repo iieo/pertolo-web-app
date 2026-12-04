@@ -1,0 +1,131 @@
+name: Leak Sweep
+
+# Fragt die laufende App (Produktions-Build) mit zehn Personas nach allen Seiten, Routen und
+# Server Actions des jeweils anderen Kanarien-Mandanten (Bet-Nutzer, Werwolf-Spiel,
+# Murderi-Spiel) und prüft, dass weder fremde Marker noch Geheimnisse (Passwort-Hashes,
+# Sitzungs-, Spieler- und Claim-Tokens, BETTER_AUTH_SECRET, DATABASE_URL) noch SQL-, DB- oder
+# Stacktrace-Fehlertexte in Antwort, HTML, RSC-Payload, Headern oder Set-Cookie stehen. Jede
+# Server Action wird aufgerufen, auch mit vergifteten Argumenten. Dazu der Ratchet ohne App
+# (e2e/leak/inventory.test.ts). Details: e2e/leak/.
+#
+# Alles läuft gegen eine Wegwerf-Postgres als Service. Das Secret wird je Lauf neu erzeugt,
+# es gibt keine Repository-Secrets für diesen Workflow.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: leak-sweep-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: Leak-Inventar (Ratchet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Ratchet
+        run: pnpm test:leak-inventory
+
+  sweep:
+    name: Leak Sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_DB: pertolo_leak
+          POSTGRES_USER: leak
+          POSTGRES_PASSWORD: leak-sweep-pg-pw
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U leak -d pertolo_leak"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      CI: 'true'
+      DATABASE_URL: postgres://leak:leak-sweep-pg-pw@127.0.0.1:5432/pertolo_leak
+      BETTER_AUTH_URL: http://localhost:3199
+      NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3199
+      E2E_BASE_URL: http://localhost:3199
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Fiktiver Wert je Lauf, nur für die Wegwerf-DB.
+      - name: Secret erzeugen
+        run: |
+          value="$(openssl rand -base64 32)"
+          echo "::add-mask::$value"
+          echo "BETTER_AUTH_SECRET=$value" >> "$GITHUB_ENV"
+
+      - name: Migrate database
+        run: pnpm db:migrate
+
+      - name: Build
+        run: pnpm build
+
+      # Das Global Setup prüft die DB-Adresse, seedet die Kanarien und meldet die Personas an.
+      # Kein Browser nötig: die Specs sprechen HTTP direkt.
+      - name: App starten und Leak Sweep ausführen
+        env:
+          NODE_ENV: production
+        run: |
+          node node_modules/next/dist/bin/next start -p 3199 -H 127.0.0.1 > "$RUNNER_TEMP/next.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://localhost:3199/impressum > /dev/null && break
+            sleep 2
+          done
+          pnpm e2e:leak
+
+      # Kein Artefakt-Upload: Fehlermeldungen und Persona-Cookies können Tokens enthalten.
+      - name: Server-Log bei Fehler
+        if: ${{ failure() }}
+        run: tail -n 200 "$RUNNER_TEMP/next.log" || true

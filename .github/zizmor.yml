@@ -1,0 +1,6 @@
+# zizmor (.github/workflows/workflow-lint.yml): jede Action per Commit-SHA, auch die von GitHub.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        '*': hash-pin

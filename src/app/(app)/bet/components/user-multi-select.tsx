@@ -19,7 +19,6 @@ import { searchUsers } from '../create/actions';
 export type UserOption = {
   id: string;
   name: string;
-  email: string;
 };
 
 interface UserMultiSelectProps {
@@ -109,7 +108,7 @@ export function UserMultiSelect({
                   return (
                     <CommandItem
                       key={option.id}
-                      value={`${option.name} ${option.email}`}
+                      value={`${option.name} ${option.id}`}
                       onSelect={() => {
                         if (isSelected) {
                           handleUnselect(option);
@@ -125,10 +124,7 @@ export function UserMultiSelect({
                         aria-hidden
                         className={cn('shrink-0', isSelected ? 'opacity-100' : 'opacity-0')}
                       />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="truncate">{option.name}</span>
-                        <span className="truncate text-sm text-white/60">{option.email}</span>
-                      </span>
+                      <span className="min-w-0 truncate">{option.name}</span>
                     </CommandItem>
                   );
                 })}

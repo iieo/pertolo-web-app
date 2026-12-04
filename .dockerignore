@@ -1,0 +1,14 @@
+# Lokale Secrets nie in den Build-Kontext: COPY . . im Dockerfile nähme sie sonst in einen Layer.
+.env*
+!.env.example
+
+node_modules
+.next
+.git
+test-results
+playwright-report
+*.tsbuildinfo
+.DS_Store
+.claude
+.agent
+.vscode

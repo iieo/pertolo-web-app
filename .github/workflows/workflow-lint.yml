@@ -1,0 +1,57 @@
+name: Workflow Lint
+
+# Prüft die Workflows selbst: actionlint auf Syntax und Ausdrücke, zizmor auf Sicherheitsmuster
+# (ungepinnte Actions, Script-Injection über ${{ }}, Token in Artefakten, gefährliche Trigger).
+# Docker-Images in Workflows müssen per Digest gepinnt sein, das prüft der letzte Schritt.
+on:
+  push:
+    branches: [master]
+    paths:
+      - .github/**
+  pull_request:
+    branches: [master]
+    paths:
+      - .github/**
+  workflow_dispatch:
+
+concurrency:
+  group: workflow-lint-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: actionlint, zizmor, Image-Pins
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
+            -color=false
+
+      - name: zizmor
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            ghcr.io/zizmorcore/zizmor:1.32.0@sha256:3014cc8f68f663935f69b3c3e0e41f5ce102b268d97db13db0f62208747f860d \
+            --offline --config .github/zizmor.yml --format plain .github/workflows
+
+      # Ein Tag wie postgres:16 kann jederzeit auf ein anderes Image zeigen, ein Digest nicht.
+      - name: Docker-Images per Digest
+        run: |
+          set -euo pipefail
+          UNPINNED=$(grep -nE '^\s*(image:|[A-Z]+_IMAGE:)\s*\S' .github/workflows/*.yml | grep -v '@sha256:' || true)
+          if [ -n "$UNPINNED" ]; then
+            echo "::error::Docker-Images ohne @sha256-Digest:"
+            echo "$UNPINNED"
+            exit 1
+          fi

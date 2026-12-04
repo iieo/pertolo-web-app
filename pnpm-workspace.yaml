@@ -1,8 +1,8 @@
 overrides:
   esbuild@<=0.24.2: '>=0.25.0'
   esbuild@>=0.27.3 <0.28.1: '>=0.28.1'
-  hono@<4.13.7: '>=4.13.7 <5'
-  '@hono/node-server@<1.19.15': '>=1.19.15 <2'
+  hono@<4.13.16: '>=4.13.16 <5'
+  '@hono/node-server@<1.19.18': '>=1.19.18 <2'
   effect@<3.20.0: '>=3.20.0 <4'
   yaml@>=2.0.0 <2.8.3: '>=2.8.3 <3'
   lodash@<4.18.0: '>=4.18.0 <5'
@@ -10,3 +10,30 @@ overrides:
   valibot@<1.4.2: '>=1.4.2 <2'
   deepmerge-ts@<8.0.0: '>=8.0.0'
   mysql2@<3.23.1: '>=3.23.1 <4'
+  follow-redirects@<1.16.2: '>=1.16.2 <2'
+  # Obergrenze 3.5.0: erst ab 2026-12-06 14 Tage alt, dann auf '>=3.5.0 <4' heben.
+  dompurify@<3.4.18: '>=3.4.18 <3.5.0'
+  terser@<5.51.3: '>=5.51.3 <6'
+
+# Geprüfte Advisories, die pnpm audit nicht melden soll. pnpm kennt kein Ablaufdatum, deshalb
+# steht es im Kommentar als `bis JJJJ-MM-TT`. Der Vulnerability Scan bricht nach dem Datum ab,
+# dann Override heben oder neu begründen. Dieselben Ausnahmen stehen in security/trivyignore.yaml.
+auditConfig:
+  ignoreGhsas:
+    # dompurify 3.4.18 über swagger-ui-react (Seite /api-docs). Fix 3.5.0 ist erst ab 2026-12-06
+    # 14 Tage alt; dann den dompurify-Override oben auf '>=3.5.0 <4' heben.
+    - GHSA-hrxw-jjj6-2g2j # bis 2026-12-06
+    # cross-spawn 7.0.6 über dotenv-cli (Seed-Skripte) und über better-auth > prisma > @prisma/dev
+    # > foreground-child. Beide starten nur Kindprozesse für CLI-Werkzeuge, die App ruft sie nie
+    # auf. Fix 7.1.0 ist erst ab 2026-12-12 14 Tage alt; dann Override >=7.1.0.
+    - GHSA-ghv9-86vm-4v8m # bis 2026-12-12
+    - GHSA-m6qr-m48x-3xhh # bis 2026-12-12
+    # @hono/node-server 1.19.19 über prisma > @prisma/dev (optionale Peer-Abhängigkeit von
+    # better-auth). Fix nur in 2.x, @prisma/dev pinnt 1.19.9 exakt. Die App nutzt Drizzle,
+    # `prisma dev` läuft nie, der Server wird nicht gestartet.
+    - GHSA-rmxm-3fg6-px4f # bis 2027-01-04
+    # minimatch 10.2.6 über swagger-ui-react > swagger-client > @swagger-api/apidom-reference.
+    # Erst apidom-reference 1.15.0 nutzt minimatch 11, sie ist ab 2026-12-10 14 Tage alt. Muster
+    # kommen nur aus der eigenen OpenAPI-Spezifikation, nicht von Nutzern.
+    - GHSA-g3hv-75wg-m249 # bis 2026-12-10
+    - GHSA-c859-jr93-m5j4 # bis 2026-12-10

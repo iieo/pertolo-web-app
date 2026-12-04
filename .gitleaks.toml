@@ -1,0 +1,17 @@
+# Secret-Scan über die ganze Git-Historie (.github/workflows/secret-scan.yml).
+# Lokal: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact
+#
+# Hier stehen nur Fehlalarme, jeder mit Begründung. Ein echtes Secret in der Historie wird nicht
+# erlaubt, sondern rotiert; danach kommt sein Fingerprint mit Datum und Begründung in
+# .gitleaksignore (der Commit bleibt im öffentlichen Repo, das Secret ist dann wertlos).
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Offensichtliche Platzhalter in .env.example"
+regexTarget = "match"
+regexes = [
+  # Platzhalter wie "replace-me-with-…" oder "change-me-…", kein Zufallswert.
+  '''(?i)(replace|change)-me[a-z0-9-]*''',
+]

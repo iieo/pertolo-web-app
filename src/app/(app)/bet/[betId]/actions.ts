@@ -13,6 +13,31 @@ import {
 import { eq, sql, and, ne } from 'drizzle-orm';
 import { Result } from '@/util/types';
 import { getSession, requireSession } from '@/lib/auth-server';
+import { BetError, idSchema, toClientError } from '../errors';
+
+type Executor = Pick<typeof db, 'select'>;
+
+/** Owner always; private bets only for whitelisted users; public bets for everyone not blacklisted. */
+async function canViewBet(
+  ex: Executor,
+  bet: { id: string; ownerId: string; visibility: 'public' | 'private' },
+  userId: string | undefined,
+): Promise<boolean> {
+  if (userId === bet.ownerId) return true;
+  if (bet.visibility === 'private' && !userId) return false;
+  if (!userId) return true;
+  const [rule] = await ex
+    .select({ type: betAccessControlTable.type })
+    .from(betAccessControlTable)
+    .where(
+      and(
+        eq(betAccessControlTable.betId, bet.id),
+        eq(betAccessControlTable.userId, userId),
+        eq(betAccessControlTable.type, bet.visibility === 'private' ? 'whitelist' : 'blacklist'),
+      ),
+    );
+  return bet.visibility === 'private' ? Boolean(rule) : !rule;
+}
 
 export async function getBetDetail(betId: string): Promise<
   Result<{
@@ -37,6 +62,9 @@ export async function getBetDetail(betId: string): Promise<
   }>
 > {
   try {
+    if (!idSchema.safeParse(betId).success)
+      return { success: false, error: 'Wette nicht gefunden' };
+
     const session = await getSession();
     const userId = session?.user.id;
 
@@ -57,36 +85,8 @@ export async function getBetDetail(betId: string): Promise<
       .where(eq(betsTable.id, betId));
 
     if (!bet) return { success: false, error: 'Wette nicht gefunden' };
-
-    if (userId !== bet.ownerId) {
-      if (bet.visibility === 'private') {
-        if (!userId) return { success: false, error: 'Zugriff verweigert' };
-
-        const [allowed] = await db
-          .select()
-          .from(betAccessControlTable)
-          .where(
-            and(
-              eq(betAccessControlTable.betId, betId),
-              eq(betAccessControlTable.userId, userId),
-              eq(betAccessControlTable.type, 'whitelist'),
-            ),
-          );
-        if (!allowed) return { success: false, error: 'Zugriff verweigert' };
-      } else if (bet.visibility === 'public' && userId) {
-        const [blocked] = await db
-          .select()
-          .from(betAccessControlTable)
-          .where(
-            and(
-              eq(betAccessControlTable.betId, betId),
-              eq(betAccessControlTable.userId, userId),
-              eq(betAccessControlTable.type, 'blacklist'),
-            ),
-          );
-        if (blocked) return { success: false, error: 'Zugriff verweigert' };
-      }
-    }
+    if (!(await canViewBet(db, bet, userId)))
+      return { success: false, error: 'Zugriff verweigert' };
 
     const options = await db.select().from(betOptionsTable).where(eq(betOptionsTable.betId, betId));
 
@@ -146,8 +146,7 @@ export async function getBetDetail(betId: string): Promise<
       },
     };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Failed to get bet detail';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'getBetDetail') };
   }
 }
 
@@ -160,21 +159,32 @@ export async function placeWager(
     const session = await requireSession();
     const userId = session.user.id;
 
-    if (amount <= 0) return { success: false, error: 'Betrag muss positiv sein' };
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      return { success: false, error: 'Betrag muss positiv sein' };
+    }
+    if (!idSchema.safeParse(betId).success)
+      return { success: false, error: 'Wette nicht gefunden' };
+    if (!idSchema.safeParse(optionId).success) return { success: false, error: 'Ungültige Option' };
 
     let wagerId = '';
     await db.transaction(async (tx) => {
       const [bet] = await tx
-        .select({ status: betsTable.status })
+        .select({
+          id: betsTable.id,
+          status: betsTable.status,
+          ownerId: betsTable.ownerId,
+          visibility: betsTable.visibility,
+        })
         .from(betsTable)
         .where(eq(betsTable.id, betId));
-      if (!bet || bet.status !== 'open') throw new Error('Wette ist nicht offen');
+      if (!bet || !(await canViewBet(tx, bet, userId))) throw new BetError('Wette nicht gefunden');
+      if (bet.status !== 'open') throw new BetError('Wette ist nicht offen');
 
       const [option] = await tx
         .select()
         .from(betOptionsTable)
         .where(and(eq(betOptionsTable.id, optionId), eq(betOptionsTable.betId, betId)));
-      if (!option) throw new Error('Ungültige Option');
+      if (!option) throw new BetError('Ungültige Option');
 
       const options = await tx
         .select()
@@ -190,7 +200,7 @@ export async function placeWager(
         .select()
         .from(userProfilesTable)
         .where(eq(userProfilesTable.userId, userId));
-      if (!profile || profile.pointsBalance < amount) throw new Error('Nicht genügend Guthaben');
+      if (!profile || profile.pointsBalance < amount) throw new BetError('Nicht genügend Guthaben');
 
       await tx
         .update(userProfilesTable)
@@ -201,7 +211,7 @@ export async function placeWager(
         .insert(wagersTable)
         .values({ betId, optionId, userId, amount, purchaseOdds })
         .returning({ id: wagersTable.id });
-      if (!wager) throw new Error('Einsatz fehlgeschlagen');
+      if (!wager) throw new BetError('Einsatz fehlgeschlagen');
       wagerId = wager.id;
 
       await tx
@@ -219,8 +229,7 @@ export async function placeWager(
 
     return { success: true, data: { wagerId } };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Einsatz fehlgeschlagen';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'placeWager') };
   }
 }
 
@@ -228,6 +237,9 @@ export async function sellWager(wagerId: string): Promise<Result<{ cashout: numb
   try {
     const session = await requireSession();
     const userId = session.user.id;
+    if (!idSchema.safeParse(wagerId).success) {
+      return { success: false, error: 'Einsatz nicht gefunden' };
+    }
 
     let cashout = 0;
     await db.transaction(async (tx) => {
@@ -236,10 +248,10 @@ export async function sellWager(wagerId: string): Promise<Result<{ cashout: numb
         .from(wagersTable)
         .where(and(eq(wagersTable.id, wagerId), eq(wagersTable.userId, userId)));
 
-      if (!wager) throw new Error('Einsatz nicht gefunden');
+      if (!wager) throw new BetError('Einsatz nicht gefunden');
 
       const [bet] = await tx.select().from(betsTable).where(eq(betsTable.id, wager.betId));
-      if (!bet || bet.status !== 'open') throw new Error('Wette ist nicht offen');
+      if (!bet || bet.status !== 'open') throw new BetError('Wette ist nicht offen');
 
       const options = await tx
         .select()
@@ -247,8 +259,8 @@ export async function sellWager(wagerId: string): Promise<Result<{ cashout: numb
         .where(eq(betOptionsTable.betId, wager.betId));
 
       const targetOption = options.find((o) => o.id === wager.optionId);
-      if (!targetOption) throw new Error('Option nicht gefunden');
-      if (targetOption.totalPoints === 0) throw new Error('Ungültiger Options-Gesamtwert');
+      if (!targetOption) throw new BetError('Option nicht gefunden');
+      if (targetOption.totalPoints === 0) throw new BetError('Ungültiger Options-Gesamtwert');
 
       const totalPool = options.reduce((sum, o) => sum + o.totalPoints, 0);
       const currentOdds = totalPool > 0 ? targetOption.totalPoints / totalPool : 0;
@@ -297,8 +309,7 @@ export async function sellWager(wagerId: string): Promise<Result<{ cashout: numb
 
     return { success: true, data: { cashout } };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Verkauf des Einsatzes fehlgeschlagen';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'sellWager') };
   }
 }
 
@@ -308,20 +319,25 @@ export async function resolveBet(
 ): Promise<Result<{ payouts: number }>> {
   try {
     const session = await requireSession();
+    if (!idSchema.safeParse(betId).success)
+      return { success: false, error: 'Wette nicht gefunden' };
+    if (!idSchema.safeParse(winningOptionId).success) {
+      return { success: false, error: 'Ungültige gewinnende Option' };
+    }
 
     let totalPayouts = 0;
     await db.transaction(async (tx) => {
       const [bet] = await tx.select().from(betsTable).where(eq(betsTable.id, betId));
-      if (!bet) throw new Error('Wette nicht gefunden');
+      if (!bet) throw new BetError('Wette nicht gefunden');
       if (bet.ownerId !== session.user.id)
-        throw new Error('Nur der Ersteller kann die Wette auswerten');
-      if (bet.status !== 'open') throw new Error('Wette ist nicht offen');
+        throw new BetError('Nur der Ersteller kann die Wette auswerten');
+      if (bet.status !== 'open') throw new BetError('Wette ist nicht offen');
 
       const [option] = await tx
         .select()
         .from(betOptionsTable)
         .where(and(eq(betOptionsTable.id, winningOptionId), eq(betOptionsTable.betId, betId)));
-      if (!option) throw new Error('Ungültige gewinnende Option');
+      if (!option) throw new BetError('Ungültige gewinnende Option');
 
       const options = await tx
         .select()
@@ -369,22 +385,23 @@ export async function resolveBet(
 
     return { success: true, data: { payouts: totalPayouts } };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Auswertung fehlgeschlagen';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'resolveBet') };
   }
 }
 
 export async function cancelBet(betId: string): Promise<Result<{ refunded: number }>> {
   try {
     const session = await requireSession();
+    if (!idSchema.safeParse(betId).success)
+      return { success: false, error: 'Wette nicht gefunden' };
 
     let totalRefunded = 0;
     await db.transaction(async (tx) => {
       const [bet] = await tx.select().from(betsTable).where(eq(betsTable.id, betId));
-      if (!bet) throw new Error('Wette nicht gefunden');
+      if (!bet) throw new BetError('Wette nicht gefunden');
       if (bet.ownerId !== session.user.id)
-        throw new Error('Nur der Ersteller kann die Wette stornieren');
-      if (bet.status !== 'open') throw new Error('Wette ist nicht offen');
+        throw new BetError('Nur der Ersteller kann die Wette stornieren');
+      if (bet.status !== 'open') throw new BetError('Wette ist nicht offen');
 
       const allWagers = await tx.select().from(wagersTable).where(eq(wagersTable.betId, betId));
 
@@ -414,8 +431,7 @@ export async function cancelBet(betId: string): Promise<Result<{ refunded: numbe
 
     return { success: true, data: { refunded: totalRefunded } };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Stornierung fehlgeschlagen';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'cancelBet') };
   }
 }
 
@@ -425,6 +441,18 @@ export async function getBetChartData(
   Result<{ history: Array<{ date: string; [key: string]: string | number }>; lineKeys: string[] }>
 > {
   try {
+    if (!idSchema.safeParse(betId).success)
+      return { success: false, error: 'Wette nicht gefunden' };
+
+    const session = await getSession();
+    const [bet] = await db
+      .select({ id: betsTable.id, ownerId: betsTable.ownerId, visibility: betsTable.visibility })
+      .from(betsTable)
+      .where(eq(betsTable.id, betId));
+    if (!bet || !(await canViewBet(db, bet, session?.user.id))) {
+      return { success: false, error: 'Wette nicht gefunden' };
+    }
+
     const wagers = await db
       .select({
         amount: wagersTable.amount,
@@ -472,7 +500,6 @@ export async function getBetChartData(
 
     return { success: true, data: { history, lineKeys } };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Diagrammdaten konnten nicht geladen werden';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'getBetChartData') };
   }
 }

@@ -17,10 +17,27 @@ const loginSchema = z.object({
 
 type LoginForm = z.infer<typeof loginSchema>;
 
+// Only same-origin paths below /bet, so a crafted link cannot send users elsewhere after login.
+function safeRedirectPath(value: string | null, fallback = '/bet') {
+  if (!value || !value.startsWith('/') || value.includes('\\')) return fallback;
+  const base = 'https://pertolo.invalid';
+  let url: URL;
+  try {
+    url = new URL(value, base);
+  } catch {
+    return fallback;
+  }
+  // Check the resolved path, so /bet/../x or /bet/..//host cannot leave /bet.
+  if (url.origin !== base || !/^\/bet(?:\/|$)/.test(url.pathname)) {
+    return fallback;
+  }
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get('callbackUrl') ?? '/bet';
+  const callbackUrl = safeRedirectPath(searchParams.get('callbackUrl'));
   const [loading, setLoading] = useState(false);
 
   const {

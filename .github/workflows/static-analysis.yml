@@ -1,0 +1,52 @@
+name: Static Analysis
+
+# Taint-Analyse mit Semgrep und den eigenen Regeln aus .semgrep/: Client-Eingaben (Request-Body,
+# Query, Header, Cookies, FormData, Parameter von Server Actions, params und searchParams) dürfen
+# nicht ungeprüft in ausgehende Requests (SSRF), Weiterleitungen (Open Redirect), rohes SQL oder
+# HTML fließen; eval und Shell-Aufrufe sind im App-Code nicht vorgesehen.
+# Nur die eigenen Regeln, keine Registry: die ändern sich ohne Commit und machen den Lauf
+# unvorhersehbar. Die allgemeine Codeanalyse übernimmt CodeQL (codeql.yml).
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    - cron: '30 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: static-analysis-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  SEMGREP_IMAGE: semgrep/semgrep:1.188.0@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8
+
+jobs:
+  semgrep:
+    name: Semgrep (SSRF, Open Redirect, SQL, XSS, Code)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Die Regeln selbst zuerst: ohne Treffer auf .semgrep/taint.tsx wäre der Scan grundlos grün.
+      - name: Regeln testen
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src "$SEMGREP_IMAGE" \
+            semgrep test --config .semgrep/taint.yml .semgrep/taint.tsx
+
+      # Großzügiger Timeout: eine Regel, die abbricht, lässt die Datei sonst stillschweigend aus.
+      - name: Code scannen
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan --config .semgrep/taint.yml --metrics=off --disable-version-check --error \
+            --timeout 60 \
+            --exclude .semgrep

@@ -1,0 +1,769 @@
+# Eigene Semgrep-Regeln für die statische Sicherheitsanalyse (.github/workflows/static-analysis.yml).
+# Testfälle: .semgrep/taint.tsx. Lokal mit dem Image aus dem Workflow:
+#   docker run --rm -v "$PWD:/src:ro" -w /src <image> semgrep test --config .semgrep/taint.yml .semgrep/taint.tsx
+#   docker run --rm -v "$PWD:/src:ro" -w /src <image> semgrep scan --config .semgrep/taint.yml --metrics=off --error --exclude .semgrep
+# Auf dem Mac hängt der Scan am gemounteten node_modules; dort nur src und .semgrep mounten:
+#   -v "$PWD/src:/src/src:ro" -v "$PWD/.semgrep:/src/.semgrep:ro"
+# src/db/seed/ ist ausgenommen: reine Inhalte ohne Eingaben, die den Scan nur verlangsamen.
+#
+# Quellen sind alles, was ein Client frei wählt: Request-Body, Query, Header und Cookies, FormData,
+# die Parameter exportierter Server Actions sowie params/searchParams einer Seite oder Route.
+# Ein Treffer heißt nicht automatisch Lücke: entweder sauber machen oder mit
+# `// nosemgrep: <regel-id>` und Begründung in derselben Zeile markieren.
+
+rules:
+  - id: pertolo-ssrf-user-controlled-url
+    mode: taint
+    languages: [typescript]
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/db/seed/
+    severity: ERROR
+    message: >-
+      SSRF: eine vom Client gewählte Adresse landet ungeprüft in einem ausgehenden Request. Die
+      URL mit new URL parsen, Protokoll und Host gegen eine feste Allowlist prüfen und private
+      Adressen ablehnen.
+    metadata:
+      category: security
+      cwe: 'CWE-918: Server-Side Request Forgery'
+    pattern-sources:
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.formData()
+      - pattern: await $REQ.text()
+      - pattern: $REQ.nextUrl.searchParams
+      - pattern: $REQ.nextUrl.pathname
+      - pattern: new URL($REQ.url).searchParams
+      - patterns:
+          - pattern-inside: |
+              const { searchParams } = new URL($REQ.url);
+              ...
+          - pattern: searchParams
+      - pattern: $REQ.headers.get(...)
+      - pattern: $REQ.cookies.get(...)
+      - pattern: (await cookies()).get(...)
+      - pattern: (await headers()).get(...)
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  const $STORE = await cookies();
+                  ...
+              - pattern-inside: |
+                  const $STORE = await headers();
+                  ...
+          - pattern: $STORE.get(...)
+      - pattern: await searchParams
+      - pattern: await params
+      # Ohne Destrukturierung: `await props.params`, `await context.params` usw.
+      - pattern: await $PROPS.searchParams
+      - pattern: await $PROPS.params
+      - pattern: useParams()
+      - pattern: useSearchParams().get(...)
+      - patterns:
+          - pattern-inside: |
+              const $SP = useSearchParams();
+              ...
+          - pattern: $SP.get(...)
+      - pattern: window.location.search
+      - pattern: window.location.hash
+      - pattern: document.referrer
+      # Parameter exportierter Server Actions: jede exportierte Funktion einer Datei mit
+      # 'use server' ist per POST von außen aufrufbar, mit beliebigen Argumenten. Exportiert heißt
+      # direkt oder später über `export { f }` bzw. `export { f as g }`. Destrukturierte
+      # Parameter (`{ a, b: c }`) zählen einzeln.
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern-inside: |
+                      'use server';
+                      ...
+                  - pattern-either:
+                      - pattern-inside: export async function $F(...) { ... }
+                      - pattern-inside: export const $F = async (...) => { ... }
+                      - patterns:
+                          - pattern-either:
+                              - pattern-inside: |
+                                  async function $F(...) { ... }
+                                  ...
+                                  export { $F };
+                              - pattern-inside: |
+                                  async function $F(...) { ... }
+                                  ...
+                                  export { $F as $ALIAS };
+                              - pattern-inside: |
+                                  const $F = async (...) => { ... };
+                                  ...
+                                  export { $F };
+                              - pattern-inside: |
+                                  const $F = async (...) => { ... };
+                                  ...
+                                  export { $F as $ALIAS };
+                          # Die Folge reicht bis zum export und umfasst damit auch Hilfsfunktionen
+                          # dazwischen; erst diese Bedingung begrenzt den Treffer auf $F selbst.
+                          - pattern-either:
+                              - pattern-inside: async function $F(...) { ... }
+                              - pattern-inside: const $F = async (...) => { ... }
+              - pattern-inside: |
+                  async function $F(...) {
+                    'use server';
+                    ...
+                  }
+          - pattern-either:
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: async function $F(..., $P, ...) { ... }
+                      - pattern-inside: const $F = async (..., $P, ...) => { ... }
+                  - pattern: $P
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: 'async function $F(..., {..., $P, ...}, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $P, ...}: $T, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $K: $P, ...}, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $K: $P, ...}: $T, ...) { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $P, ...}, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $P, ...}: $T, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $K: $P, ...}, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $K: $P, ...}: $T, ...) => { ... }'
+                  # Nach Namen vergleichen, nicht mit `pattern: $P`: Semgrep löst einen
+                  # destrukturierten Parameter nicht als Variable auf und verwechselt ihn sonst
+                  # mit einer gleichnamigen Variable einer anderen Funktion derselben Datei.
+                  - pattern: $X
+                  - metavariable-comparison:
+                      comparison: str($X) == str($P)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fetch($URL, ...)
+              - pattern: undici.request($URL, ...)
+              - pattern: undici.fetch($URL, ...)
+              - pattern: http.request($URL, ...)
+              - pattern: http.get($URL, ...)
+              - pattern: https.request($URL, ...)
+              - pattern: https.get($URL, ...)
+              - pattern: new WebSocket($URL, ...)
+              - pattern: new EventSource($URL, ...)
+          - focus-metavariable: $URL
+          # Ein fester Host (`https://api.example.de/...`) oder ein Pfad auf dem eigenen Origin
+          # (`/werewolf/...`) lässt nur noch den Pfad offen, nicht das Ziel.
+          - metavariable-regex:
+              metavariable: $URL
+              regex: ^(?!`https://[A-Za-z0-9.-]+/|'https://[A-Za-z0-9.-]+/|"https://[A-Za-z0-9.-]+/|`/[A-Za-z]|'/[A-Za-z]|"/[A-Za-z])
+    pattern-sanitizers:
+      - pattern: encodeURIComponent(...)
+      - pattern: $SCHEMA.parse(...)
+      - pattern: $SCHEMA.safeParse(...)
+      - pattern: assertAllowedUrl(...)
+      - pattern: ssrfSafeFetch(...)
+      # Allowlist auf den Host: im Zweig nach der Prüfung gilt die URL als geprüft.
+      - patterns:
+          - pattern-inside: |
+              if (<... $ALLOW.has($U.hostname) ...>) { ... }
+          - pattern: $U
+      - patterns:
+          - pattern-inside: |
+              if (<... $ALLOW.includes($U.hostname) ...>) { ... }
+          - pattern: $U
+
+  - id: pertolo-open-redirect
+    mode: taint
+    languages: [typescript]
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/db/seed/
+    severity: ERROR
+    message: >-
+      Open Redirect: ein vom Client gewähltes Ziel geht ungeprüft in eine Weiterleitung. Nur
+      relative Pfade auf den eigenen Origin zulassen (beginnt mit genau einem '/', kein '//' und
+      kein '/\').
+    metadata:
+      category: security
+      cwe: "CWE-601: URL Redirection to Untrusted Site ('Open Redirect')"
+    pattern-sources:
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.formData()
+      - pattern: await $REQ.text()
+      - pattern: $REQ.nextUrl.searchParams
+      - pattern: $REQ.nextUrl.pathname
+      - pattern: new URL($REQ.url).searchParams
+      - patterns:
+          - pattern-inside: |
+              const { searchParams } = new URL($REQ.url);
+              ...
+          - pattern: searchParams
+      - pattern: $REQ.headers.get(...)
+      - pattern: $REQ.cookies.get(...)
+      - pattern: (await cookies()).get(...)
+      - pattern: (await headers()).get(...)
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  const $STORE = await cookies();
+                  ...
+              - pattern-inside: |
+                  const $STORE = await headers();
+                  ...
+          - pattern: $STORE.get(...)
+      - pattern: await searchParams
+      - pattern: await params
+      # Ohne Destrukturierung: `await props.params`, `await context.params` usw.
+      - pattern: await $PROPS.searchParams
+      - pattern: await $PROPS.params
+      - pattern: useParams()
+      - pattern: useSearchParams().get(...)
+      - patterns:
+          - pattern-inside: |
+              const $SP = useSearchParams();
+              ...
+          - pattern: $SP.get(...)
+      - pattern: window.location.search
+      - pattern: window.location.hash
+      - pattern: document.referrer
+      # Parameter exportierter Server Actions: jede exportierte Funktion einer Datei mit
+      # 'use server' ist per POST von außen aufrufbar, mit beliebigen Argumenten. Exportiert heißt
+      # direkt oder später über `export { f }` bzw. `export { f as g }`. Destrukturierte
+      # Parameter (`{ a, b: c }`) zählen einzeln.
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern-inside: |
+                      'use server';
+                      ...
+                  - pattern-either:
+                      - pattern-inside: export async function $F(...) { ... }
+                      - pattern-inside: export const $F = async (...) => { ... }
+                      - patterns:
+                          - pattern-either:
+                              - pattern-inside: |
+                                  async function $F(...) { ... }
+                                  ...
+                                  export { $F };
+                              - pattern-inside: |
+                                  async function $F(...) { ... }
+                                  ...
+                                  export { $F as $ALIAS };
+                              - pattern-inside: |
+                                  const $F = async (...) => { ... };
+                                  ...
+                                  export { $F };
+                              - pattern-inside: |
+                                  const $F = async (...) => { ... };
+                                  ...
+                                  export { $F as $ALIAS };
+                          # Die Folge reicht bis zum export und umfasst damit auch Hilfsfunktionen
+                          # dazwischen; erst diese Bedingung begrenzt den Treffer auf $F selbst.
+                          - pattern-either:
+                              - pattern-inside: async function $F(...) { ... }
+                              - pattern-inside: const $F = async (...) => { ... }
+              - pattern-inside: |
+                  async function $F(...) {
+                    'use server';
+                    ...
+                  }
+          - pattern-either:
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: async function $F(..., $P, ...) { ... }
+                      - pattern-inside: const $F = async (..., $P, ...) => { ... }
+                  - pattern: $P
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: 'async function $F(..., {..., $P, ...}, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $P, ...}: $T, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $K: $P, ...}, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $K: $P, ...}: $T, ...) { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $P, ...}, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $P, ...}: $T, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $K: $P, ...}, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $K: $P, ...}: $T, ...) => { ... }'
+                  # Nach Namen vergleichen, nicht mit `pattern: $P`: Semgrep löst einen
+                  # destrukturierten Parameter nicht als Variable auf und verwechselt ihn sonst
+                  # mit einer gleichnamigen Variable einer anderen Funktion derselben Datei.
+                  - pattern: $X
+                  - metavariable-comparison:
+                      comparison: str($X) == str($P)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: redirect($URL, ...)
+              - pattern: permanentRedirect($URL, ...)
+              - pattern: NextResponse.redirect($URL, ...)
+              - pattern: NextResponse.rewrite($URL, ...)
+              - pattern: Response.redirect($URL, ...)
+              - patterns:
+                  - pattern-inside: |
+                      const $R = useRouter();
+                      ...
+                  - pattern-either:
+                      - pattern: $R.push($URL, ...)
+                      - pattern: $R.replace($URL, ...)
+                      - pattern: $R.prefetch($URL, ...)
+              - pattern: window.location.href = $URL
+              - pattern: window.location = $URL
+              - pattern: location.href = $URL
+              - pattern: window.location.assign($URL)
+              - pattern: window.location.replace($URL)
+              - pattern: window.open($URL, ...)
+              - pattern: '$AUTH.signIn.$M({..., callbackURL: $URL, ...})'
+              - pattern: '$AUTH.signUp.$M({..., callbackURL: $URL, ...})'
+              # Links: ein fremdes Ziel oder `javascript:` im href.
+              - pattern: <Link href={$URL} />
+              - pattern: <Link href={$URL}>...</Link>
+              - pattern: <a href={$URL} />
+              - pattern: <a href={$URL}>...</a>
+              # Location-Header einer selbst gebauten Antwort (Schlüssel in jeder Schreibweise).
+              - patterns:
+                  - pattern-either:
+                      - pattern: 'new Response($BODY, {..., headers: {..., $HK: $URL, ...}, ...})'
+                      - pattern: 'new NextResponse($BODY, {..., headers: {..., $HK: $URL, ...}, ...})'
+                      - pattern: 'Response.json($BODY, {..., headers: {..., $HK: $URL, ...}, ...})'
+                      - pattern: 'NextResponse.json($BODY, {..., headers: {..., $HK: $URL, ...}, ...})'
+                  - metavariable-regex:
+                      metavariable: $HK
+                      regex: (?i)^['"]?location['"]?$
+          - focus-metavariable: $URL
+          # Ein Pfad mit festem Präfix wie `/murderi/game/${id}` bleibt auf dem eigenen Host.
+          # `/${x}` dagegen nicht: daraus wird mit x = '/evil.example' eine fremde Adresse.
+          - metavariable-regex:
+              metavariable: $URL
+              regex: ^(?!`/[A-Za-z]|'/[A-Za-z]|"/[A-Za-z])
+    pattern-sanitizers:
+      - pattern: encodeURIComponent(...)
+      - pattern: safeRedirectPath(...)
+      # Bauen feste relative Pfade (src/app/(app)/murderi/limits.ts).
+      - pattern: gamePath(...)
+      - pattern: playerPath(...)
+
+  - id: pertolo-sql-injection-raw
+    languages: [typescript]
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/db/seed/
+    severity: ERROR
+    message: >-
+      SQL-Injection-Gefahr: sql.raw, sql.identifier bzw. unsafe() mit einem nicht konstanten Wert.
+      Werte immer über das sql-Template als Parameter übergeben, Spaltennamen nur aus einer festen
+      Liste.
+    metadata:
+      category: security
+      cwe: "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+    pattern-either:
+      - patterns:
+          - pattern: sql.raw($X)
+          - pattern-not: sql.raw("...")
+      - patterns:
+          - pattern: sql.identifier($X)
+          - pattern-not: sql.identifier("...")
+      - patterns:
+          - pattern: $CLIENT.unsafe($X, ...)
+          - pattern-not: $CLIENT.unsafe("...", ...)
+      - pattern: $DB.execute(`...${...}...`)
+      - pattern: $DB.execute("..." + $X)
+      - pattern: $DB.execute($X + "...")
+
+  - id: pertolo-sql-injection-user-input
+    mode: taint
+    languages: [typescript]
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/db/seed/
+    severity: ERROR
+    message: >-
+      SQL-Injection: Client-Eingabe landet in sql.raw, sql.identifier, unsafe() oder einem
+      zusammengesetzten SQL-String.
+    metadata:
+      category: security
+      cwe: "CWE-89: Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')"
+    pattern-sources:
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.formData()
+      - pattern: await $REQ.text()
+      - pattern: $REQ.nextUrl.searchParams
+      - pattern: $REQ.nextUrl.pathname
+      - pattern: new URL($REQ.url).searchParams
+      - patterns:
+          - pattern-inside: |
+              const { searchParams } = new URL($REQ.url);
+              ...
+          - pattern: searchParams
+      - pattern: $REQ.headers.get(...)
+      - pattern: $REQ.cookies.get(...)
+      - pattern: (await cookies()).get(...)
+      - pattern: (await headers()).get(...)
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  const $STORE = await cookies();
+                  ...
+              - pattern-inside: |
+                  const $STORE = await headers();
+                  ...
+          - pattern: $STORE.get(...)
+      - pattern: await searchParams
+      - pattern: await params
+      # Ohne Destrukturierung: `await props.params`, `await context.params` usw.
+      - pattern: await $PROPS.searchParams
+      - pattern: await $PROPS.params
+      - pattern: useParams()
+      - pattern: useSearchParams().get(...)
+      - patterns:
+          - pattern-inside: |
+              const $SP = useSearchParams();
+              ...
+          - pattern: $SP.get(...)
+      - pattern: window.location.search
+      - pattern: window.location.hash
+      - pattern: document.referrer
+      # Parameter exportierter Server Actions: jede exportierte Funktion einer Datei mit
+      # 'use server' ist per POST von außen aufrufbar, mit beliebigen Argumenten. Exportiert heißt
+      # direkt oder später über `export { f }` bzw. `export { f as g }`. Destrukturierte
+      # Parameter (`{ a, b: c }`) zählen einzeln.
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern-inside: |
+                      'use server';
+                      ...
+                  - pattern-either:
+                      - pattern-inside: export async function $F(...) { ... }
+                      - pattern-inside: export const $F = async (...) => { ... }
+                      - patterns:
+                          - pattern-either:
+                              - pattern-inside: |
+                                  async function $F(...) { ... }
+                                  ...
+                                  export { $F };
+                              - pattern-inside: |
+                                  async function $F(...) { ... }
+                                  ...
+                                  export { $F as $ALIAS };
+                              - pattern-inside: |
+                                  const $F = async (...) => { ... };
+                                  ...
+                                  export { $F };
+                              - pattern-inside: |
+                                  const $F = async (...) => { ... };
+                                  ...
+                                  export { $F as $ALIAS };
+                          # Die Folge reicht bis zum export und umfasst damit auch Hilfsfunktionen
+                          # dazwischen; erst diese Bedingung begrenzt den Treffer auf $F selbst.
+                          - pattern-either:
+                              - pattern-inside: async function $F(...) { ... }
+                              - pattern-inside: const $F = async (...) => { ... }
+              - pattern-inside: |
+                  async function $F(...) {
+                    'use server';
+                    ...
+                  }
+          - pattern-either:
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: async function $F(..., $P, ...) { ... }
+                      - pattern-inside: const $F = async (..., $P, ...) => { ... }
+                  - pattern: $P
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: 'async function $F(..., {..., $P, ...}, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $P, ...}: $T, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $K: $P, ...}, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $K: $P, ...}: $T, ...) { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $P, ...}, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $P, ...}: $T, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $K: $P, ...}, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $K: $P, ...}: $T, ...) => { ... }'
+                  # Nach Namen vergleichen, nicht mit `pattern: $P`: Semgrep löst einen
+                  # destrukturierten Parameter nicht als Variable auf und verwechselt ihn sonst
+                  # mit einer gleichnamigen Variable einer anderen Funktion derselben Datei.
+                  - pattern: $X
+                  - metavariable-comparison:
+                      comparison: str($X) == str($P)
+    pattern-sinks:
+      - pattern: sql.raw(...)
+      - pattern: sql.identifier(...)
+      - pattern: $CLIENT.unsafe(...)
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.execute($Q)
+              - pattern: $DB.query($Q, ...)
+          # Das sql-Template übergibt eingesetzte Werte als Parameter.
+          - pattern-not: $DB.execute(sql`...`)
+          - pattern-not: $DB.query(sql`...`, ...)
+          - focus-metavariable: $Q
+    pattern-sanitizers:
+      - pattern: $SCHEMA.parse(...)
+      - pattern: $SCHEMA.safeParse(...)
+
+  - id: pertolo-unsafe-html
+    mode: taint
+    languages: [typescript]
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/db/seed/
+    severity: ERROR
+    message: >-
+      XSS: Client-Eingabe landet ungeprüft in HTML (dangerouslySetInnerHTML, innerHTML,
+      insertAdjacentHTML, document.write, abcjs-Notation oder eine text/html-Antwort). Als Text
+      rendern oder vorher escapen.
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+    pattern-sources:
+      - pattern: await $REQ.json()
+      - pattern: await $REQ.formData()
+      - pattern: await $REQ.text()
+      - pattern: $REQ.nextUrl.searchParams
+      - pattern: $REQ.nextUrl.pathname
+      - pattern: new URL($REQ.url).searchParams
+      - patterns:
+          - pattern-inside: |
+              const { searchParams } = new URL($REQ.url);
+              ...
+          - pattern: searchParams
+      - pattern: $REQ.headers.get(...)
+      - pattern: $REQ.cookies.get(...)
+      - pattern: (await cookies()).get(...)
+      - pattern: (await headers()).get(...)
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  const $STORE = await cookies();
+                  ...
+              - pattern-inside: |
+                  const $STORE = await headers();
+                  ...
+          - pattern: $STORE.get(...)
+      - pattern: await searchParams
+      - pattern: await params
+      # Ohne Destrukturierung: `await props.params`, `await context.params` usw.
+      - pattern: await $PROPS.searchParams
+      - pattern: await $PROPS.params
+      - pattern: useParams()
+      - pattern: useSearchParams().get(...)
+      - patterns:
+          - pattern-inside: |
+              const $SP = useSearchParams();
+              ...
+          - pattern: $SP.get(...)
+      - pattern: window.location.search
+      - pattern: window.location.hash
+      - pattern: document.referrer
+      # Parameter exportierter Server Actions: jede exportierte Funktion einer Datei mit
+      # 'use server' ist per POST von außen aufrufbar, mit beliebigen Argumenten. Exportiert heißt
+      # direkt oder später über `export { f }` bzw. `export { f as g }`. Destrukturierte
+      # Parameter (`{ a, b: c }`) zählen einzeln.
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern-inside: |
+                      'use server';
+                      ...
+                  - pattern-either:
+                      - pattern-inside: export async function $F(...) { ... }
+                      - pattern-inside: export const $F = async (...) => { ... }
+                      - patterns:
+                          - pattern-either:
+                              - pattern-inside: |
+                                  async function $F(...) { ... }
+                                  ...
+                                  export { $F };
+                              - pattern-inside: |
+                                  async function $F(...) { ... }
+                                  ...
+                                  export { $F as $ALIAS };
+                              - pattern-inside: |
+                                  const $F = async (...) => { ... };
+                                  ...
+                                  export { $F };
+                              - pattern-inside: |
+                                  const $F = async (...) => { ... };
+                                  ...
+                                  export { $F as $ALIAS };
+                          # Die Folge reicht bis zum export und umfasst damit auch Hilfsfunktionen
+                          # dazwischen; erst diese Bedingung begrenzt den Treffer auf $F selbst.
+                          - pattern-either:
+                              - pattern-inside: async function $F(...) { ... }
+                              - pattern-inside: const $F = async (...) => { ... }
+              - pattern-inside: |
+                  async function $F(...) {
+                    'use server';
+                    ...
+                  }
+          - pattern-either:
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: async function $F(..., $P, ...) { ... }
+                      - pattern-inside: const $F = async (..., $P, ...) => { ... }
+                  - pattern: $P
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: 'async function $F(..., {..., $P, ...}, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $P, ...}: $T, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $K: $P, ...}, ...) { ... }'
+                      - pattern-inside: 'async function $F(..., {..., $K: $P, ...}: $T, ...) { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $P, ...}, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $P, ...}: $T, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $K: $P, ...}, ...) => { ... }'
+                      - pattern-inside: 'const $F = async (..., {..., $K: $P, ...}: $T, ...) => { ... }'
+                  # Nach Namen vergleichen, nicht mit `pattern: $P`: Semgrep löst einen
+                  # destrukturierten Parameter nicht als Variable auf und verwechselt ihn sonst
+                  # mit einer gleichnamigen Variable einer anderen Funktion derselben Datei.
+                  - pattern: $X
+                  - metavariable-comparison:
+                      comparison: str($X) == str($P)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: '<$EL dangerouslySetInnerHTML={{__html: $X}} />'
+              - pattern: '<$EL dangerouslySetInnerHTML={{__html: $X}}>...</$EL>'
+              - pattern: $NODE.innerHTML = $X
+              - pattern: $NODE.outerHTML = $X
+              - pattern: $NODE.insertAdjacentHTML($POS, $X)
+              - pattern: document.write($X)
+              - pattern: document.writeln($X)
+              - pattern: abcjs.renderAbc($PAPER, $X, ...)
+              - pattern: |
+                  new Response($X, {..., headers: {..., 'Content-Type': $CT, ...}, ...})
+              - pattern: |
+                  new NextResponse($X, {..., headers: {..., 'Content-Type': $CT, ...}, ...})
+          - focus-metavariable: $X
+    pattern-sanitizers:
+      - pattern: escapeHtml(...)
+      - pattern: DOMPurify.sanitize(...)
+      - pattern: JSON.stringify(...)
+
+  - id: pertolo-dangerous-html-dynamic
+    languages: [typescript]
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/db/seed/
+    severity: WARNING
+    message: >-
+      dangerouslySetInnerHTML, innerHTML oder insertAdjacentHTML mit einem berechneten Wert. Nur
+      zulässig, wenn der Wert vollständig aus geprüften Bausteinen entsteht (Begründung per
+      nosemgrep in derselben Zeile).
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: '<$EL dangerouslySetInnerHTML={{__html: $X}} />'
+              - pattern: '<$EL dangerouslySetInnerHTML={{__html: $X}}>...</$EL>'
+          - pattern-not: '<$EL dangerouslySetInnerHTML={{__html: "..."}} />'
+          - pattern-not: '<$EL dangerouslySetInnerHTML={{__html: "..."}}>...</$EL>'
+      - patterns:
+          - pattern-either:
+              - pattern: $NODE.innerHTML = $X
+              - pattern: $NODE.outerHTML = $X
+              - pattern: $NODE.insertAdjacentHTML($POS, $X)
+          - pattern-not: $NODE.innerHTML = "..."
+          - pattern-not: $NODE.outerHTML = "..."
+          - pattern-not: $NODE.insertAdjacentHTML($POS, "...")
+
+  - id: pertolo-code-execution
+    languages: [typescript]
+    paths:
+      include:
+        - /src/
+      exclude:
+        - /src/db/seed/
+    severity: ERROR
+    message: >-
+      Dynamische Codeausführung bzw. Shell-Aufruf (eval, new Function, child_process mit Shell).
+      Im App-Code nicht vorgesehen; Befehle nur ohne Shell mit fester Argumentliste.
+    metadata:
+      category: security
+      cwe: "CWE-94: Improper Control of Generation of Code ('Code Injection')"
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+      - pattern: vm.runInNewContext(...)
+      - pattern: vm.runInThisContext(...)
+      # exec und execSync laufen immer über eine Shell.
+      - patterns:
+          - pattern-either:
+              - pattern: $CP.$F(...)
+              - pattern: $F(...)
+          - pattern-either:
+              - pattern-inside: |
+                  import $CP from 'child_process';
+                  ...
+              - pattern-inside: |
+                  import $CP from 'node:child_process';
+                  ...
+              - pattern-inside: |
+                  import * as $CP from 'child_process';
+                  ...
+              - pattern-inside: |
+                  import * as $CP from 'node:child_process';
+                  ...
+              - pattern-inside: |
+                  import { $F } from 'child_process';
+                  ...
+              - pattern-inside: |
+                  import { $F } from 'node:child_process';
+                  ...
+              - pattern-inside: |
+                  const $CP = require('child_process');
+                  ...
+              - pattern-inside: |
+                  const $CP = require('node:child_process');
+                  ...
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(exec|execSync)$
+      - patterns:
+          - pattern-either:
+              - pattern: require('child_process').$F(...)
+              - pattern: require('node:child_process').$F(...)
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(exec|execSync)$
+      # spawn und execFile nur mit Shell-Option.
+      - patterns:
+          - pattern-either:
+              - pattern: '$CP.$F(..., {..., shell: $S, ...})'
+              - pattern: '$F(..., {..., shell: $S, ...})'
+          - pattern-not: '$CP.$F(..., {..., shell: false, ...})'
+          - pattern-not: '$F(..., {..., shell: false, ...})'
+          - pattern-either:
+              - pattern-inside: |
+                  import $CP from 'child_process';
+                  ...
+              - pattern-inside: |
+                  import $CP from 'node:child_process';
+                  ...
+              - pattern-inside: |
+                  import * as $CP from 'child_process';
+                  ...
+              - pattern-inside: |
+                  import * as $CP from 'node:child_process';
+                  ...
+              - pattern-inside: |
+                  import { $F } from 'child_process';
+                  ...
+              - pattern-inside: |
+                  import { $F } from 'node:child_process';
+                  ...
+              - pattern-inside: |
+                  const $CP = require('child_process');
+                  ...
+              - pattern-inside: |
+                  const $CP = require('node:child_process');
+                  ...
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(spawn|spawnSync|execFile|execFileSync)$

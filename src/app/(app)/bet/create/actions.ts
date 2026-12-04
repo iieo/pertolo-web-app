@@ -1,26 +1,74 @@
 'use server';
 
+import { z } from 'zod';
 import { db } from '@/db';
 import { usersTable, betsTable, betOptionsTable, betAccessControlTable } from '@/db/schema';
-import { ilike, or } from 'drizzle-orm';
+import { ilike, inArray } from 'drizzle-orm';
 import { Result } from '@/util/types';
-import { requireSession } from '@/lib/auth-server';
+import { getSession, requireSession } from '@/lib/auth-server';
+import { BetError, toClientError } from '../errors';
 
-interface CreateBetInput {
-  title: string;
-  description?: string;
-  options: string[];
-  visibility: 'public' | 'private';
-  blacklistedUserIds?: string[];
-  allowedUserIds?: string[];
-}
+const INVALID_USERS = 'Ungültige Personenauswahl';
 
-export async function createBet(input: CreateBetInput): Promise<Result<{ betId: string }>> {
+const userIdsSchema = z
+  .array(z.string({ error: INVALID_USERS }).min(1, INVALID_USERS).max(36, INVALID_USERS), {
+    error: INVALID_USERS,
+  })
+  .max(200, 'Höchstens 200 Personen auswählbar')
+  .optional();
+
+const createBetSchema = z.object(
+  {
+    title: z
+      .string({ error: 'Titel fehlt' })
+      .trim()
+      .min(3, 'Titel muss mindestens 3 Zeichen lang sein')
+      .max(255, 'Titel darf höchstens 255 Zeichen lang sein'),
+    description: z
+      .string({ error: 'Ungültige Beschreibung' })
+      .trim()
+      .max(2000, 'Beschreibung darf höchstens 2000 Zeichen lang sein')
+      .optional(),
+    options: z
+      .array(
+        z
+          .string({ error: 'Ungültige Option' })
+          .trim()
+          .min(1, 'Optionen dürfen nicht leer sein')
+          .max(255, 'Eine Option darf höchstens 255 Zeichen lang sein'),
+        { error: 'Ungültige Optionen' },
+      )
+      .min(2, 'Mindestens 2 Optionen erforderlich')
+      .max(10, 'Höchstens 10 Optionen erlaubt'),
+    visibility: z.enum(['public', 'private'], { error: 'Ungültige Sichtbarkeit' }),
+    blacklistedUserIds: userIdsSchema,
+    allowedUserIds: userIdsSchema,
+  },
+  { error: 'Ungültige Eingabe' },
+);
+
+type CreateBetInput = z.input<typeof createBetSchema>;
+
+export async function createBet(rawInput: CreateBetInput): Promise<Result<{ betId: string }>> {
   try {
     const session = await requireSession();
 
-    if (input.options.length < 2) {
-      return { success: false, error: 'Mindestens 2 Optionen erforderlich' };
+    const parsed = createBetSchema.safeParse(rawInput);
+    if (!parsed.success) {
+      return { success: false, error: parsed.error.issues[0]?.message ?? 'Ungültige Eingabe' };
+    }
+    const input = parsed.data;
+    const allowedUserIds = [...new Set(input.allowedUserIds)];
+    const blacklistedUserIds = [...new Set(input.blacklistedUserIds)];
+    const selectedUserIds = input.visibility === 'private' ? allowedUserIds : blacklistedUserIds;
+    if (selectedUserIds.length > 0) {
+      const existing = await db
+        .select({ id: usersTable.id })
+        .from(usersTable)
+        .where(inArray(usersTable.id, selectedUserIds));
+      if (existing.length !== selectedUserIds.length) {
+        return { success: false, error: INVALID_USERS };
+      }
     }
 
     let betId = '';
@@ -35,22 +83,22 @@ export async function createBet(input: CreateBetInput): Promise<Result<{ betId: 
         })
         .returning({ id: betsTable.id });
 
-      if (!bet) throw new Error('Wette konnte nicht erstellt werden');
+      if (!bet) throw new BetError('Wette konnte nicht erstellt werden');
       betId = bet.id;
 
       await tx.insert(betOptionsTable).values(input.options.map((label) => ({ betId, label })));
 
-      if (input.visibility === 'private' && input.allowedUserIds?.length) {
+      if (input.visibility === 'private' && allowedUserIds.length) {
         await tx.insert(betAccessControlTable).values(
-          input.allowedUserIds.map((userId) => ({
+          allowedUserIds.map((userId) => ({
             betId,
             userId,
             type: 'whitelist' as const,
           })),
         );
-      } else if (input.visibility === 'public' && input.blacklistedUserIds?.length) {
+      } else if (input.visibility === 'public' && blacklistedUserIds.length) {
         await tx.insert(betAccessControlTable).values(
-          input.blacklistedUserIds.map((userId) => ({
+          blacklistedUserIds.map((userId) => ({
             betId,
             userId,
             type: 'blacklist' as const,
@@ -61,26 +109,30 @@ export async function createBet(input: CreateBetInput): Promise<Result<{ betId: 
 
     return { success: true, data: { betId } };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Wette konnte nicht erstellt werden';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'createBet') };
   }
 }
 
+// Only names: email addresses of other users never leave the server.
 export async function searchUsers(
   query: string,
-): Promise<Result<Array<{ id: string; name: string; email: string }>>> {
+): Promise<Result<Array<{ id: string; name: string }>>> {
   try {
-    if (!query || query.length < 2) return { success: true, data: [] };
+    const session = await getSession();
+    if (!session) return { success: false, error: 'Nicht authentifiziert' };
+    if (typeof query !== 'string' || query.length < 2 || query.length > 100) {
+      return { success: true, data: [] };
+    }
 
+    const pattern = `%${query.replace(/[\\%_]/g, '\\$&')}%`;
     const users = await db
-      .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+      .select({ id: usersTable.id, name: usersTable.name })
       .from(usersTable)
-      .where(or(ilike(usersTable.name, `%${query}%`), ilike(usersTable.email, `%${query}%`)))
+      .where(ilike(usersTable.name, pattern))
       .limit(20);
 
     return { success: true, data: users };
   } catch (e) {
-    const message = e instanceof Error ? e.message : 'Benutzersuche fehlgeschlagen';
-    return { success: false, error: message };
+    return { success: false, error: toClientError(e, 'searchUsers') };
   }
 }
