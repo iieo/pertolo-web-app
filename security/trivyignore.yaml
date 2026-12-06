@@ -13,22 +13,22 @@ vulnerabilities:
   - id: CVE-2026-144292 # GHSA-hrxw-jjj6-2g2j
     paths: ['pnpm-lock.yaml']
     statement: >-
-      dompurify 3.4.18 über swagger-ui-react. Fix 3.5.0 ist erst ab 2026-12-06 14 Tage alt, dann
-      den dompurify-Override in pnpm-workspace.yaml auf '>=3.5.0 <4' heben.
-    expired_at: 2026-12-06
+      dompurify 3.4.18 über swagger-ui-react. Fix 3.5.0 ist erst ab 2026-12-06 14:32 UTC 14 Tage
+      alt, dann den dompurify-Override in pnpm-workspace.yaml auf '>=3.5.0 <4' heben.
+    expired_at: 2026-12-07
   - id: CVE-2026-137199 # GHSA-ghv9-86vm-4v8m
     paths: ['pnpm-lock.yaml']
     statement: >-
       cross-spawn 7.0.6 über dotenv-cli (Seed-Skripte) und über better-auth > prisma > @prisma/dev
       > foreground-child. Beide starten nur Kindprozesse für CLI-Werkzeuge, die App ruft sie nie
-      auf. Fix 7.1.0 ist erst ab 2026-12-12 14 Tage alt, dann Override >=7.1.0.
+      auf. Fix 7.1.1 ist erst ab 2026-12-12 14 Tage alt, dann Override >=7.1.1.
     expired_at: 2026-12-12
   - id: CVE-2026-137198 # GHSA-m6qr-m48x-3xhh
     paths: ['pnpm-lock.yaml']
     statement: >-
       cross-spawn 7.0.6 über dotenv-cli (Seed-Skripte) und über better-auth > prisma > @prisma/dev
       > foreground-child. Beide starten nur Kindprozesse für CLI-Werkzeuge, die App ruft sie nie
-      auf. Fix 7.1.0 ist erst ab 2026-12-12 14 Tage alt, dann Override >=7.1.0.
+      auf. Fix 7.1.1 ist erst ab 2026-12-12 14 Tage alt, dann Override >=7.1.1.
     expired_at: 2026-12-12
   - id: CVE-2026-118663 # GHSA-rmxm-3fg6-px4f
     paths: ['pnpm-lock.yaml']
@@ -51,3 +51,9 @@ vulnerabilities:
       minimatch 11 und ist ab 2026-12-10 14 Tage alt. Muster kommen nur aus der eigenen
       OpenAPI-Spezifikation.
     expired_at: 2026-12-10
+  - id: CVE-2026-137197 # GHSA-w3gc-668g-rf8f
+    paths: ['pnpm-lock.yaml']
+    statement: >-
+      cross-spawn 7.0.6, Command Injection nur unter Windows; CI und Vercel laufen auf Linux. Pfade
+      wie bei CVE-2026-137199. Fix 7.1.1 ist erst ab 2026-12-12 14 Tage alt, dann Override >=7.1.1.
+    expired_at: 2026-12-12
