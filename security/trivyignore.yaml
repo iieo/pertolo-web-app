@@ -10,12 +10,6 @@
 #
 # Dieselben Ausnahmen wie auditConfig.ignoreGhsas in pnpm-workspace.yaml, gleiche Daten.
 vulnerabilities:
-  - id: CVE-2026-144292 # GHSA-hrxw-jjj6-2g2j
-    paths: ['pnpm-lock.yaml']
-    statement: >-
-      dompurify 3.4.18 über swagger-ui-react. Fix 3.5.0 ist erst ab 2026-12-06 14:32 UTC 14 Tage
-      alt, dann den dompurify-Override in pnpm-workspace.yaml auf '>=3.5.0 <4' heben.
-    expired_at: 2026-12-07
   - id: CVE-2026-137199 # GHSA-ghv9-86vm-4v8m
     paths: ['pnpm-lock.yaml']
     statement: >-
