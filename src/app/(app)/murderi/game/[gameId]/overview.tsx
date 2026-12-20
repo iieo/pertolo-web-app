@@ -22,7 +22,7 @@ export default function GameOverview({ initial }: { initial: Overview }) {
   const [claiming, setClaiming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { gameId, players, you, winner } = overview;
+  const { gameId, players, you, winner, lostClaim } = overview;
   const gameOver = winner !== null;
   const youWon = you !== null && you.name === winner;
   const canClaim = you === null && !gameOver;
@@ -35,12 +35,12 @@ export default function GameOverview({ initial }: { initial: Overview }) {
 
   usePoll(refresh, !gameOver);
 
-  const handleClaim = async (name: string) => {
+  const handleClaim = async (name: string, takeOver: boolean) => {
     if (claiming) return;
     setClaiming(true);
     setError(null);
     try {
-      const result = await claimPlayer(gameId, name);
+      const result = await claimPlayer(gameId, name, takeOver);
       if (result.success) {
         router.push(playerPath(gameId, result.data.name));
         return;
@@ -66,7 +66,7 @@ export default function GameOverview({ initial }: { initial: Overview }) {
     title = t.youAre(you.name);
   } else {
     title = t.whoAreYou;
-    subtitle = t.whoAreYouHint;
+    subtitle = lostClaim ? t.lostClaim : t.whoAreYouHint;
   }
 
   const targetHref = you && you.alive && !gameOver ? playerPath(gameId, you.name) : null;
@@ -120,7 +120,7 @@ export default function GameOverview({ initial }: { initial: Overview }) {
 
         <ul className="mt-4 divide-y divide-white/10 border-y border-white/10">
           {players.map((player) => {
-            const claimable = canClaim && player.alive && !player.claimed;
+            const claimable = canClaim && player.alive;
             return (
               <li key={player.name}>
                 <PlayerRow
@@ -137,14 +137,23 @@ export default function GameOverview({ initial }: { initial: Overview }) {
                 />
                 {claimable && pending === player.name && (
                   <div className="flex flex-col gap-2 pb-4">
+                    {player.claimed && (
+                      <p className="pb-2 text-sm leading-relaxed break-words text-white/60">
+                        {t.takeOverHint(player.name)}
+                      </p>
+                    )}
                     <button
                       type="button"
                       className={primaryButtonClass}
                       disabled={claiming}
-                      onClick={() => handleClaim(player.name)}
+                      onClick={() => handleClaim(player.name, player.claimed)}
                     >
                       <span className="min-w-0 break-words">
-                        {claiming ? t.claiming : t.claimAs(player.name)}
+                        {claiming
+                          ? t.claiming
+                          : player.claimed
+                            ? t.takeOverAs(player.name)
+                            : t.claimAs(player.name)}
                       </span>
                     </button>
                     <button

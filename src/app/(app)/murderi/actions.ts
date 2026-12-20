@@ -2,7 +2,7 @@
 
 import { randomInt, randomUUID } from 'crypto';
 import { cookies } from 'next/headers';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 
 import { db } from '@/db';
 import { murderiOrdersTable } from '@/db/schema';
@@ -129,9 +129,12 @@ export async function dbFindGame(code: unknown): Promise<Result<{ gameId: string
   }
 }
 
+// takeOver replaces an existing claim on a living player, for someone who lost their cookie.
+// The old device loses access, so a takeover by the wrong person shows up immediately.
 export async function claimPlayer(
   gameIdInput: unknown,
   playerInput: unknown,
+  takeOverInput?: unknown,
 ): Promise<Result<{ name: string }>> {
   const gameId = parseGameId(gameIdInput);
   if (
@@ -143,6 +146,7 @@ export async function claimPlayer(
     return fail('invalidInput');
   }
   const player = playerInput;
+  const takeOver = takeOverInput === true;
 
   try {
     const store = await cookies();
@@ -164,7 +168,7 @@ export async function claimPlayer(
         and(
           eq(murderiOrdersTable.gameId, gameId),
           eq(murderiOrdersTable.killer, player),
-          isNull(murderiOrdersTable.claimToken),
+          takeOver ? isNotNull(murderiOrdersTable.victim) : isNull(murderiOrdersTable.claimToken),
         ),
       )
       .returning({ killer: murderiOrdersTable.killer });

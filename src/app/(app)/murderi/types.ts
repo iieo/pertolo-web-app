@@ -9,6 +9,7 @@ export type Overview = {
   players: OverviewPlayer[];
   you: { name: string; alive: boolean } | null;
   winner: string | null;
+  lostClaim: boolean;
 };
 
 export type MyState = {

@@ -43,6 +43,9 @@ export type Dictionary = {
   whoAreYou: string;
   whoAreYouHint: string;
   claimAs: (name: string) => string;
+  takeOverHint: (name: string) => string;
+  takeOverAs: (name: string) => string;
+  lostClaim: string;
   cancel: string;
   claiming: string;
   taken: string;
@@ -122,8 +125,13 @@ const de: Dictionary = {
   gameLabel: (code) => `Spiel ${code}`,
   whoAreYou: 'Wer bist du?',
   whoAreYouHint:
-    'Wähle deinen Namen. Danach kann ihn niemand sonst wählen. Willst du später woanders weiterspielen, nimmst du ihn bei deinem Ziel über „Auf anderem Gerät öffnen“ mit.',
+    'Wähle deinen Namen. Kommst du später nicht mehr rein, etwa nach gelöschten Cookies, wählst du ihn hier einfach nochmal.',
   claimAs: (name) => `Ich bin ${name}`,
+  takeOverHint: (name) =>
+    `${name} ist schon auf einem anderen Gerät gewählt. Übernimm den Namen nur, wenn du das bist. Das andere Gerät verliert dann den Zugang.`,
+  takeOverAs: (name) => `Ich bin ${name}, übernehmen`,
+  lostClaim:
+    'Dein Name wurde auf einem anderen Gerät übernommen. Warst du das nicht, wähle ihn hier wieder.',
   cancel: 'Abbrechen',
   claiming: 'Wird gespeichert',
   taken: 'vergeben',
@@ -165,8 +173,7 @@ const de: Dictionary = {
     emptyName: 'Gib einen Namen ein.',
     duplicateName: 'Diesen Namen gibt es schon.',
     reservedName: 'Dieser Name ist nicht möglich.',
-    alreadyTaken:
-      'Dieser Name ist schon vergeben. Wenn du das bist, öffne dein Ziel dort, wo du ihn gewählt hast, und tippe auf „Auf anderem Gerät öffnen“.',
+    alreadyTaken: 'Dieser Name ist gerade nicht wählbar.',
     alreadyClaimed: 'In diesem Browser ist schon ein anderer Name gewählt.',
     notClaimed: 'Wähle zuerst deinen Namen.',
     alreadyDead: 'Du bist schon raus.',
@@ -222,8 +229,12 @@ const en: Dictionary = {
   gameLabel: (code) => `Game ${code}`,
   whoAreYou: 'Who are you?',
   whoAreYouHint:
-    'Pick your name. Nobody else can take it afterwards. To keep playing somewhere else later, move it with "Open on another device" on your target screen.',
+    'Pick your name. If you cannot get back in later, for example after clearing cookies, just pick it here again.',
   claimAs: (name) => `I am ${name}`,
+  takeOverHint: (name) =>
+    `${name} is already picked on another device. Only take it over if that is you. The other device then loses access.`,
+  takeOverAs: (name) => `I am ${name}, take over`,
+  lostClaim: 'Your name was taken over on another device. If that was not you, pick it here again.',
   cancel: 'Cancel',
   claiming: 'Saving',
   taken: 'taken',
@@ -264,8 +275,7 @@ const en: Dictionary = {
     emptyName: 'Enter a name.',
     duplicateName: 'That name is already in the list.',
     reservedName: "This name isn't allowed.",
-    alreadyTaken:
-      'That name is already taken. If it is yours, open your target where you picked it and tap "Open on another device".',
+    alreadyTaken: 'That name cannot be picked right now.',
     alreadyClaimed: 'This browser already picked a different name.',
     notClaimed: 'Pick your name first.',
     alreadyDead: 'You are already out.',

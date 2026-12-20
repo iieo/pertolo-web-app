@@ -77,6 +77,7 @@ export function buildOverview(gameId: string, rows: GameRow[], token: string | n
     players,
     you: me ? { name: me.killer, alive: me.victim !== null } : null,
     winner: findWinner(rows),
+    lostClaim: token !== null && !me,
   };
 }
 
