@@ -35,6 +35,7 @@ Requires `DATABASE_URL` in `.env`. Copy `.env.example` to get started.
   - `bco-trainer/` — sheet music / note trainer using `abcjs`
   - `tiefenrausch/`: idle game in German only. The page just frames the plain HTML/JS game in `public/tiefenrausch/` (no build step, classic scripts, save in localStorage `tiefengluehen-v1`), which is exempt from the design rules, ESLint and Prettier
   - `duels/`: 45 games for two, see "Duels" below
+  - `solo/`: games for one person, see "Solo games" below
   - Offline: `public/sw.js` stores the one-phone games for play without internet. A new game that needs no server while playing goes into its `PAGES` list and must get all its content with the page, not through Server Actions. Server-bound games (`bet`, `murderi`, `werewolf`, the online rooms of `duels`) are named in `src/components/offline.tsx`. The service worker only runs in production builds
   - `(legal)/` — impressum / datenschutz static pages
 - `src/app/api/` — REST API routes (docs served via Swagger)
@@ -66,6 +67,19 @@ Games for exactly two people, on one phone (offline) or on two phones. Guide for
 - Online rooms (`src/app/(app)/duels/room/`, `src/duels/server/`, tables `duel_rooms` and `duel_limits`) are off until `LIVE` in `src/duels/online.ts` is true, which needs the migration in production first. `NEXT_PUBLIC_DUELS_ONLINE=1` switches them on for tests. Only `engine.view(state, seat)` may leave the server, never the state
 - `pnpm test:duels` runs all engine tests
 - Exceptions from the design rules below: a cover screen between turns in games with secrets, and a turn display with controls on game screens
+
+### Solo games
+
+Games for one person on one phone, always offline. Guide for building one: `src/solo/README.md`.
+
+- `src/solo/games/<slug>/`: pure engine with tests, texts, save rules, `play.tsx` and `client.tsx` (`defineSolo`, contract in `src/solo/kit/define.ts`)
+- `src/solo/kit/`: start screen with the explanation, game shell, pause, result, level select, saving, daily seed, game loop. The look comes from `src/duels/kit` (look, dialog, buttons) and `src/components/pixel`
+- Saves lie in localStorage under `solo-<slug>` and are checked with zod. Never change what an existing schema accepts without raising `version` and writing `migrate`, people would lose their progress
+- `src/solo/catalog.ts`: all games. `ready: false` hides the tile on `/solo`, the page itself works
+- A new game needs: catalog entry, picture in `kit/pictures.ts`, game folder, page in `src/app/(app)/solo/<slug>/`, `PAGES` in `public/sw.js` and `e2e/leak/manifest.ts`. `catalog.test.ts` checks this
+- `leuchtturm`: `levels.ts` holds the finished levels, the tests prove `par` with the solver
+- `pnpm test:solo` runs all solo tests
+- Same exceptions from the design rules below as the duels: pixel look, state and controls on game screens
 
 ### Utilities
 

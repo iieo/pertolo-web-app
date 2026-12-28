@@ -28,6 +28,13 @@ type Tile = {
 // Colors mirror the games' palette.ts. Text colors meet WCAG AA, dark and light tiles alternate.
 const GAMES: Tile[] = [
   {
+    href: '/solo',
+    title: 'Solo Games',
+    description: 'Puzzles and small adventures for one.',
+    bg: '#0077B6',
+    fg: WHITE,
+  },
+  {
     href: '/duels',
     title: 'Games for Two',
     description: 'Boards, cards and dice on one phone.',
@@ -181,7 +188,7 @@ export default function Home() {
         <header>
           <h1 className="text-5xl font-bold tracking-tight sm:text-6xl lg:text-8xl">Pertolo</h1>
           <p className="mt-2 text-base text-white/60 sm:mt-4 sm:text-lg">
-            Games for a group or for two.
+            Games for a group, for two or just for you.
           </p>
           <OfflineStatus className="mt-2 min-h-6 text-base text-white/60" />
         </header>

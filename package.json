@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:duels": "vitest run src/duels \"src/app/(app)/duels\"",
+    "test:solo": "vitest run src/solo",
     "test:werewolf": "vitest run \"src/app/(app)/werewolf\"",
     "test:leak-inventory": "vitest run e2e/leak/inventory.test.ts",
     "e2e:leak": "playwright test -c playwright.leak.config.ts",

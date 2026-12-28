@@ -74,5 +74,8 @@ jobs:
       - name: Duels
         run: pnpm test:duels
 
+      - name: Solo games
+        run: pnpm test:solo
+
       - name: Werewolf
         run: pnpm test:werewolf

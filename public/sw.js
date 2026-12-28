@@ -74,6 +74,17 @@ const PAGES = [
   '/duels/seeschlacht',
   '/duels/bombe',
   '/duels/fluchtraum',
+  '/solo',
+  '/solo/leuchtturm',
+  '/solo/nachtwache',
+  '/solo/tiefseetaucher',
+  '/solo/dachlaeufer',
+  '/solo/kartenverlies',
+  '/solo/schmuggler',
+  '/solo/inselgaertner',
+  '/solo/dorffall',
+  '/solo/tagesraetsel',
+  '/solo/angelsee',
 ];
 
 const EXTRA_ASSETS = { '/quiz': ['/quiz/goal.png', '/quiz/player.png', '/quiz/wall.png'] };
@@ -182,8 +193,8 @@ async function saveStalePages(build) {
   const isStale = (path) => {
     const page = state[path];
     if (!page || page.build !== build) return true;
-    // Duels have no content from the database, they only change with a new build.
-    if (build && /^\/duels(\/|$)/.test(path)) return false;
+    // Duels and solo games have no content from the database, they only change with a new build.
+    if (build && /^\/(duels|solo)(\/|$)/.test(path)) return false;
     return Date.now() - page.savedAt > MAX_AGE_MS;
   };
   const isComplete = () => PAGES.every((path) => state[path]);
