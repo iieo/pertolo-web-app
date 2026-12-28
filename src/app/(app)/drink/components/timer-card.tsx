@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 
 import { useDrinkGame } from '../game-provider';
 import { KIND_COLORS } from '../palette';
-import { plainText, toSegments } from '../template';
+import { plainText, toSegments } from '../card-text';
 import { bodySize, CardSurface, Kicker, RichText } from './card-surface';
 import { type CardProps, useCardTemplate } from './cards';
 

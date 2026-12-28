@@ -1,18 +1,16 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, ReactNode } from 'react';
 import { GameState, Category } from './types';
-import { dbGetCategories, dbGetRandomWord } from './actions';
 
 type GameContextType = {
   gameState: GameState;
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
   categories: Category[];
-  loading: boolean;
   error: string | null;
   setError: (error: string | null) => void;
   setPlayerCount: (count: number) => void;
-  startGame: () => Promise<void>;
+  startGame: () => void;
   nextPlayer: () => void;
   finishGame: () => void;
 };
@@ -29,9 +27,14 @@ export const useGame = () => {
 
 type GameProviderProps = {
   children: ReactNode;
+  categories: Category[];
 };
 
-export const GameProvider = ({ children }: GameProviderProps) => {
+function pickRandom<T>(items: T[]): T | undefined {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+export const GameProvider = ({ children, categories }: GameProviderProps) => {
   const [gameState, setGameState] = useState<GameState>({
     phase: 'setup',
     players: ['Player 1', 'Player 2', 'Player 3'],
@@ -43,22 +46,7 @@ export const GameProvider = ({ children }: GameProviderProps) => {
     showCategoryToImposter: false,
   });
 
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    async function loadCategories() {
-      try {
-        const fetchedCategories = await dbGetCategories();
-        setCategories(fetchedCategories);
-      } catch (err) {
-        setError('Failed to load categories');
-        console.error(err);
-      }
-    }
-    loadCategories();
-  }, []);
 
   const setPlayerCount = (count: number) => {
     if (count < 3) return;
@@ -75,7 +63,7 @@ export const GameProvider = ({ children }: GameProviderProps) => {
     }));
   };
 
-  const startGame = async () => {
+  const startGame = () => {
     if (gameState.players.length < 3) {
       setError('Need at least 3 players');
       return;
@@ -86,56 +74,34 @@ export const GameProvider = ({ children }: GameProviderProps) => {
       return;
     }
 
-    setLoading(true);
-    setError(null);
-
-    try {
-      let categoryId = gameState.selectedCategoryId;
-
-      // If no category selected (Random Mode), pick one now
-      if (!categoryId) {
-        if (categories.length === 0) {
-          setError('No categories available');
-          return;
-        }
-        const randomCat = categories[Math.floor(Math.random() * categories.length)];
-        if (!randomCat) {
-          setError('Failed to select random category');
-          setLoading(false);
-          return;
-        }
-        categoryId = randomCat.id;
-      }
-
-      // Get random word
-      const word = await dbGetRandomWord(categoryId);
-
-      if (!word) {
-        setError('No words found for this category');
-        return;
-      }
-
-      // Randomly select imposters
-      const imposterIndices = new Set<number>();
-      while (imposterIndices.size < gameState.imposterCount) {
-        const randomIndex = Math.floor(Math.random() * gameState.players.length);
-        imposterIndices.add(randomIndex);
-      }
-
-      setGameState((prev) => ({
-        ...prev,
-        phase: 'reveal',
-        imposters: imposterIndices,
-        selectedWord: word.word,
-        currentPlayerIndex: 0,
-        selectedCategoryId: categoryId,
-      }));
-    } catch (err) {
-      setError('Failed to start game');
-      console.error(err);
-    } finally {
-      setLoading(false);
+    const category = gameState.selectedCategoryId
+      ? categories.find((c) => c.id === gameState.selectedCategoryId)
+      : pickRandom(categories);
+    if (!category) {
+      setError('No categories available');
+      return;
     }
+
+    const word = pickRandom(category.words);
+    if (!word) {
+      setError('No words found for this category');
+      return;
+    }
+
+    const imposterIndices = new Set<number>();
+    while (imposterIndices.size < gameState.imposterCount) {
+      imposterIndices.add(Math.floor(Math.random() * gameState.players.length));
+    }
+
+    setError(null);
+    setGameState((prev) => ({
+      ...prev,
+      phase: 'reveal',
+      imposters: imposterIndices,
+      selectedWord: word,
+      currentPlayerIndex: 0,
+      selectedCategoryId: category.id,
+    }));
   };
 
   const nextPlayer = () => {
@@ -172,7 +138,6 @@ export const GameProvider = ({ children }: GameProviderProps) => {
         gameState,
         setGameState,
         categories,
-        loading,
         error,
         setError,
         setPlayerCount,

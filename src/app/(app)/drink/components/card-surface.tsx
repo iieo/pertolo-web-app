@@ -8,7 +8,7 @@ import type { GameColor } from '@/components/game/palette';
 import { cn } from '@/lib/utils';
 
 import { useDrinkGame } from '../game-provider';
-import type { Segment } from '../template';
+import type { Segment } from '../card-text';
 
 /**
  * Full-bleed card. The whole surface is one tap target that advances, guarded against double

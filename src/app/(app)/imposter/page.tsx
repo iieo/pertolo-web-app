@@ -1,36 +1,31 @@
-'use client';
+import { db } from '@/db';
+import { imposterCategoriesTable, impostorWordsTable } from '@/db/schema';
 
-import { useEffect } from 'react';
-import { GameProvider, useGame } from './game-provider';
-import { SetupPhase } from './components/setup-phase';
-import { RevealPhase } from './components/reveal-phase';
-import { PlayingPhase } from './components/playing-phase';
+import { ImposterClient } from './imposter-client';
 
-const ImposterGameContent = () => {
-  const { gameState } = useGame();
+export const dynamic = 'force-dynamic';
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [gameState.phase]);
+export default async function ImposterGame() {
+  const [categories, words] = await Promise.all([
+    db
+      .select({
+        id: imposterCategoriesTable.id,
+        name: imposterCategoriesTable.name,
+        description: imposterCategoriesTable.description,
+      })
+      .from(imposterCategoriesTable),
+    db
+      .select({ word: impostorWordsTable.word, categoryId: impostorWordsTable.categoryId })
+      .from(impostorWordsTable),
+  ]);
 
-  switch (gameState.phase) {
-    case 'setup':
-      return <SetupPhase />;
-    case 'reveal':
-      return <RevealPhase key={gameState.currentPlayerIndex} />;
-    case 'playing':
-      return <PlayingPhase />;
-    default:
-      return <SetupPhase />;
-  }
-};
-
-const ImposterGame = () => {
+  // All words come with the page, so a round can start without internet.
   return (
-    <GameProvider>
-      <ImposterGameContent />
-    </GameProvider>
+    <ImposterClient
+      categories={categories.map((category) => ({
+        ...category,
+        words: words.filter((row) => row.categoryId === category.id).map((row) => row.word),
+      }))}
+    />
   );
-};
-
-export default ImposterGame;
+}

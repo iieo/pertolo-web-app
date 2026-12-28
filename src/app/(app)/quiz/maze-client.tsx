@@ -196,6 +196,7 @@ export function MazeClient() {
                         alt="Goal"
                         width={64}
                         height={64}
+                        unoptimized
                         className="h-full w-full object-contain p-1"
                       />
                     )}
@@ -207,6 +208,7 @@ export function MazeClient() {
                           alt="Wall"
                           width={64}
                           height={64}
+                          unoptimized
                           className="h-full w-full object-cover p-0.5"
                         />
                       </div>
@@ -234,6 +236,7 @@ export function MazeClient() {
               alt="Player"
               width={64}
               height={64}
+              unoptimized
               className="h-[120%] w-[120%] max-w-none shrink-0 object-contain"
             />
           </motion.div>

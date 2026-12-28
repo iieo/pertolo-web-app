@@ -34,7 +34,6 @@ export type Dictionary = {
   tasksPerRound: (count: number) => string;
   selectAtLeastOne: string;
   start: string;
-  loading: string;
   loadErrors: Record<LoadError, string>;
   startErrors: Record<StartError, string>;
   nextTaskHint: string;
@@ -120,14 +119,11 @@ const de: Dictionary = {
   tasksPerRound: (count) => `${count} ${count === 1 ? 'Aufgabe' : 'Aufgaben'} pro Runde`,
   selectAtLeastOne: 'Wähle mindestens eine Kategorie.',
   start: 'Starten',
-  loading: 'Wird geladen …',
   loadErrors: {
     failed: 'Die Kategorien konnten nicht geladen werden.',
     empty: 'Keine Kategorien gefunden. Bitte zuerst das Seed-Script ausführen.',
   },
   startErrors: {
-    loadFailed: 'Die Aufgaben konnten nicht geladen werden.',
-    offline: 'Keine Verbindung. Bitte versuche es noch einmal.',
     noTasks: 'Für eure Runde gibt es hier keine passenden Aufgaben.',
   },
   nextTaskHint: 'Tippen für die nächste Aufgabe',
@@ -213,14 +209,11 @@ const en: Dictionary = {
   tasksPerRound: (count) => `${count} ${count === 1 ? 'task' : 'tasks'} per round`,
   selectAtLeastOne: 'Pick at least one category.',
   start: 'Start',
-  loading: 'Loading …',
   loadErrors: {
     failed: 'The categories could not be loaded.',
     empty: 'No categories found. Run the seed script first.',
   },
   startErrors: {
-    loadFailed: 'The tasks could not be loaded.',
-    offline: 'No connection. Please try again.',
     noTasks: 'There are no tasks here that fit your group.',
   },
   nextTaskHint: 'Tap for the next task',

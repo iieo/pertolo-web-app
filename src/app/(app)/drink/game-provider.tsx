@@ -1,13 +1,12 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 import { useCategorySelection } from '@/components/game/category-selection';
 import { createLocaleStore, type Locale } from '@/components/game/locale';
 import { shuffle } from '@/components/game/shuffle';
 import { countPlayerSlots } from '@/util/tasks';
 
-import { getDrinkTasks } from './actions';
 import { MIXED_CATEGORIES, playableCount } from './categories';
 import { DICTIONARIES, Dictionary } from './i18n';
 import { MIN_PLAYERS, usePlayers } from './players';
@@ -38,7 +37,6 @@ type GameContextType = {
   countFor: (category: DrinkCategory) => number;
   mixedCount: number;
   availableCount: number;
-  starting: boolean;
   startError: StartError | null;
   deck: DeckCard[];
   currentIndex: number;
@@ -47,7 +45,7 @@ type GameContextType = {
   isLastTask: boolean;
   goToPlayers: () => void;
   goToCategories: () => void;
-  startGame: () => Promise<boolean>;
+  startGame: () => boolean;
   nextTask: () => void;
   backToSetup: () => void;
 };
@@ -138,10 +136,12 @@ function isEndCard(card: DeckCard) {
 export const GameProvider = ({
   children,
   categories,
+  tasks,
   loadError,
 }: {
   children: React.ReactNode;
   categories: DrinkCategory[];
+  tasks: DrinkTask[];
   loadError: LoadError | null;
 }) => {
   const locale = useLocale();
@@ -154,11 +154,9 @@ export const GameProvider = ({
     selectMixed: selectMixedKeys,
     toggle,
   } = useCategorySelection(MIXED_CATEGORIES);
-  const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<StartError | null>(null);
   const [deck, setDeck] = useState<DeckCard[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const taskCache = useRef(new Map<string, DrinkTask[]>());
 
   const playerCount = players?.length ?? 0;
 
@@ -202,44 +200,24 @@ export const GameProvider = ({
     setPhase('categories');
   }, [playerCount]);
 
-  const startGame = useCallback(async () => {
+  const startGame = useCallback(() => {
     if (!players || players.length < MIN_PLAYERS || activeCategories.length === 0) return false;
-    setStarting(true);
-    setStartError(null);
-    try {
-      const missing = activeCategories
-        .map((category) => category.id)
-        .filter((id) => !taskCache.current.has(id));
-      if (missing.length > 0) {
-        const result = await getDrinkTasks(missing);
-        if (!result.success) {
-          setStartError('loadFailed');
-          return false;
-        }
-        for (const id of missing) taskCache.current.set(id, []);
-        for (const task of result.data) taskCache.current.get(task.categoryId)?.push(task);
-      }
-
-      const tasks = activeCategories.flatMap(
-        (category) => taskCache.current.get(category.id) ?? [],
-      );
-      const nextDeck = buildDeck(tasks, players);
-      if (nextDeck.length === 0) {
-        setStartError('noTasks');
-        return false;
-      }
-
-      setDeck(nextDeck);
-      setCurrentIndex(0);
-      setPhase('playing');
-      return true;
-    } catch {
-      setStartError('offline');
+    const categoryIds = activeCategories.map((category) => category.id);
+    const nextDeck = buildDeck(
+      tasks.filter((task) => categoryIds.includes(task.categoryId)),
+      players,
+    );
+    if (nextDeck.length === 0) {
+      setStartError('noTasks');
       return false;
-    } finally {
-      setStarting(false);
     }
-  }, [players, activeCategories]);
+
+    setStartError(null);
+    setDeck(nextDeck);
+    setCurrentIndex(0);
+    setPhase('playing');
+    return true;
+  }, [players, activeCategories, tasks]);
 
   const nextTask = useCallback(() => {
     if (currentIndex + 1 >= deck.length) {
@@ -274,7 +252,6 @@ export const GameProvider = ({
         countFor,
         mixedCount,
         availableCount,
-        starting,
         startError,
         deck,
         currentIndex,

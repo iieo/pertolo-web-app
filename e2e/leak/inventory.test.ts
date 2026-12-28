@@ -66,7 +66,7 @@ describe('Leak-Inventar', () => {
   it('findet die Oberfläche (sonst wäre jeder Vergleich leer)', () => {
     expect(routes.length).toBeGreaterThanOrEqual(5);
     expect(pages.length).toBeGreaterThan(25);
-    expect(actionFiles.length).toBeGreaterThanOrEqual(10);
+    expect(actionFiles.length).toBeGreaterThanOrEqual(9);
   });
 
   it('klassifiziert jede Route', () => {

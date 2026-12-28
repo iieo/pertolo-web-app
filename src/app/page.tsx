@@ -1,5 +1,13 @@
-import type { Viewport } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
+
+import { OfflineStatus } from '@/components/offline';
+
+export const metadata: Metadata = {
+  manifest: '/manifest.webmanifest',
+  appleWebApp: { capable: true, statusBarStyle: 'black-translucent', title: 'Pertolo' },
+  icons: { apple: '/icons/apple-icon.png' },
+};
 
 export const viewport: Viewport = {
   themeColor: '#000000',
@@ -168,6 +176,7 @@ export default function Home() {
           <p className="mt-2 text-base text-white/60 sm:mt-4 sm:text-lg">
             Party games to play together on one phone.
           </p>
+          <OfflineStatus className="mt-2 min-h-6 text-base text-white/60" />
         </header>
 
         <nav aria-label="Games" className="mt-12 lg:mt-16">

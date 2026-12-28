@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import Head from 'next/head';
 import Footer from '@/components/footer';
+import { OfflineSupport } from '@/components/offline';
 import { Toaster } from 'react-hot-toast';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -25,6 +26,7 @@ export default function RootLayout({
       </Head>
       <body className={`${inter.className} bg-black`}>
         <Toaster position="top-left" toastOptions={{ duration: 3000 }} />
+        <OfflineSupport />
         {children}
         <Footer className="h-8" />
       </body>

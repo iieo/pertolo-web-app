@@ -9,6 +9,8 @@ const nextConfig = {
   // if you want to host it on vercel, remove this option
   // https://nextjs.org/docs/app/api-reference/config/next-config-js/output#automatically-copying-traced-files
   output: 'standalone',
+  // public/sw.js stores the games again whenever the build changes.
+  env: { NEXT_PUBLIC_BUILD: process.env.VERCEL_GIT_COMMIT_SHA ?? '' },
 } satisfies NextConfig;
 
 export default nextConfig;

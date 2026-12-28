@@ -37,8 +37,7 @@ const SHOW_CATEGORY_OPTIONS = [
 ] as const;
 
 export const SetupPhase = () => {
-  const { gameState, setGameState, categories, loading, error, setPlayerCount, startGame } =
-    useGame();
+  const { gameState, setGameState, categories, error, setPlayerCount, startGame } = useGame();
 
   const playerCount = gameState.players.length;
   const imposters = gameState.imposterCount;
@@ -89,11 +88,11 @@ export const SetupPhase = () => {
             </p>
           )}
           <StartButton
-            label={loading ? 'Starting…' : 'Start'}
+            label="Start"
             detail={`${imposters} ${imposters === 1 ? 'imposter' : 'imposters'}, ${civilians} ${
               civilians === 1 ? 'civilian' : 'civilians'
             }`}
-            disabled={loading || playerCount < MIN_PLAYERS}
+            disabled={playerCount < MIN_PLAYERS}
             onClick={() => {
               startGame();
             }}

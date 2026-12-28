@@ -1,16 +1,6 @@
-'use server';
-
-import { inArray } from 'drizzle-orm';
-import { z } from 'zod';
-
-import { db } from '@/db';
-import { drinkTaskTable } from '@/db/schema';
 import { DRINK_TASK_KINDS, DrinkTaskKind, TaskContent } from '@/types/task';
-import { Result } from '@/util/types';
 
 import type { DrinkTask } from './types';
-
-const categoryIdsSchema = z.array(z.uuid()).min(1).max(20);
 
 const MAX_ROUNDS = 30;
 const MAX_SECONDS = 600;
@@ -30,7 +20,7 @@ function taskKind(kind: unknown): DrinkTaskKind {
 }
 
 // Fact tasks need answer buttons, which the tap-to-advance screen does not have.
-function toDrinkTask(categoryId: string, content: TaskContent): DrinkTask | null {
+export function toDrinkTask(categoryId: string, content: TaskContent): DrinkTask | null {
   switch (content.type) {
     case 'default': {
       const text = content.content.trim();
@@ -68,23 +58,5 @@ function toDrinkTask(categoryId: string, content: TaskContent): DrinkTask | null
     }
     case 'fact':
       return null;
-  }
-}
-
-export async function getDrinkTasks(categoryIds: string[]): Promise<Result<DrinkTask[]>> {
-  const parsed = categoryIdsSchema.safeParse(categoryIds);
-  if (!parsed.success) return { success: false, error: 'Invalid categories' };
-
-  try {
-    const rows = await db
-      .select({ categoryId: drinkTaskTable.categoryId, content: drinkTaskTable.content })
-      .from(drinkTaskTable)
-      .where(inArray(drinkTaskTable.categoryId, [...new Set(parsed.data)]));
-
-    const tasks = rows.flatMap((row) => toDrinkTask(row.categoryId, row.content) ?? []);
-    return { success: true, data: tasks };
-  } catch (error) {
-    console.error('Failed to load drink tasks', error);
-    return { success: false, error: 'Failed to load tasks' };
   }
 }

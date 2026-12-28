@@ -40,4 +40,4 @@ export type DeckCard = {
 
 export type LoadError = 'failed' | 'empty';
 
-export type StartError = 'loadFailed' | 'offline' | 'noTasks';
+export type StartError = 'noTasks';

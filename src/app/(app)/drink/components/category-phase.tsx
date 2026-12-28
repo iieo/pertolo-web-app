@@ -30,7 +30,6 @@ export function CategoryPhase() {
     countFor,
     mixedCount,
     availableCount,
-    starting,
     startError,
     startGame,
     goToPlayers,
@@ -89,9 +88,9 @@ export function CategoryPhase() {
             </p>
           )}
           <StartButton
-            label={starting ? t.loading : t.start}
+            label={t.start}
             detail={availableCount === 0 ? t.selectAtLeastOne : t.tasksPerRound(availableCount)}
-            disabled={availableCount === 0 || starting}
+            disabled={availableCount === 0}
             onClick={() => startGame()}
           />
         </div>

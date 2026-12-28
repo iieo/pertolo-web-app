@@ -4,6 +4,7 @@ export type Category = {
   id: string;
   name: string;
   description: string | null;
+  words: string[];
 };
 
 export type GameState = {

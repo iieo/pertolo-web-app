@@ -2,7 +2,7 @@
 
 import { useDrinkGame } from '../game-provider';
 import { KIND_COLORS, taskColor } from '../palette';
-import { cardTemplate, plainText, splitTopic, splitVersus, toSegments } from '../template';
+import { cardTemplate, plainText, splitTopic, splitVersus, toSegments } from '../card-text';
 import type { DeckCard } from '../types';
 import { bodySize, CardSurface, heroClass, Kicker, nameSize, RichText } from './card-surface';
 

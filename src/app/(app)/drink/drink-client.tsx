@@ -7,7 +7,7 @@ import { EndPhase } from './components/end-phase';
 import { PlayersPhase } from './components/players-phase';
 import { TaskPhase } from './components/task-phase';
 import { GameProvider, useDrinkGame } from './game-provider';
-import { DrinkCategory, GamePhase, LoadError } from './types';
+import { DrinkCategory, DrinkTask, GamePhase, LoadError } from './types';
 
 function DrinkContent() {
   const { phase, locale } = useDrinkGame();
@@ -34,13 +34,15 @@ function renderPhase(phase: GamePhase) {
 
 export function DrinkClient({
   categories,
+  tasks,
   loadError,
 }: {
   categories: DrinkCategory[];
+  tasks: DrinkTask[];
   loadError: LoadError | null;
 }) {
   return (
-    <GameProvider categories={categories} loadError={loadError}>
+    <GameProvider categories={categories} tasks={tasks} loadError={loadError}>
       <DrinkContent />
     </GameProvider>
   );

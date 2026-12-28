@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 import { useDrinkGame } from '../game-provider';
 import { KIND_COLORS } from '../palette';
-import { plainText, toSegments } from '../template';
+import { plainText, toSegments } from '../card-text';
 import { bodySize, CardSurface, heroClass, Kicker, nameSize, RichText } from './card-surface';
 import { type CardProps, TaskCard, useCardTemplate } from './cards';
 
