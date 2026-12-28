@@ -1,5 +1,6 @@
 import {
   GAME_SEATS,
+  GHOST_GAMES,
   LEAK_PASSWORD,
   LOW_USER,
   PUBLIC_BET,
@@ -20,7 +21,7 @@ import {
  * - `public`: öffentliche Wette, darf jeder sehen.
  * - `bet-member`: Namen der Bet-Nutzer. Angemeldete Bet-Nutzer sehen sie (Bestenliste, Suche).
  * - `bet-private`: E-Mail und private Wette. Nur der Besitzer.
- * - `game`: Spielernamen eines Werwolf- oder Murderi-Spiels. Der Spielcode ist die
+ * - `game`: Spielernamen eines Werwolf-, Murderi- oder Duell-Spiels. Der Spielcode ist die
  *   Berechtigung für die Namensliste: erlaubt, wenn der Request den Code enthält oder die
  *   Persona in diesem Spiel sitzt.
  */
@@ -34,7 +35,7 @@ export interface Canary {
   value: string;
   /** Spielcode bei `game`. */
   code?: string;
-  game?: 'werewolf' | 'murderi';
+  game?: 'werewolf' | 'murderi' | 'duel';
 }
 
 export interface Finding {
@@ -44,7 +45,7 @@ export interface Finding {
 
 function canariesOf(tenant: CanaryTenant): Canary[] {
   const owner = tenant.key;
-  const { bet, werewolf, murderi } = tenant;
+  const { bet, werewolf, murderi, duel } = tenant;
   return [
     { owner, cls: 'bet-member', label: 'Bet-Name', value: bet.user.name },
     { owner, cls: 'bet-private', label: 'Bet-E-Mail', value: bet.user.email },
@@ -76,6 +77,14 @@ function canariesOf(tenant: CanaryTenant): Canary[] {
       value: order.killer,
       code: murderi.code,
       game: 'murderi' as const,
+    })),
+    ...duel.seats.map((seat) => ({
+      owner,
+      cls: 'game' as const,
+      label: 'Duell-Spielername',
+      value: seat.name,
+      code: duel.code,
+      game: 'duel' as const,
     })),
   ];
 }
@@ -141,6 +150,12 @@ export function envSecrets(env: NodeJS.ProcessEnv = process.env): Secret[] {
 
 /** Geheimnisse aus dem Seed. Dürfen nie in einer Antwort stehen, außer beim Besitzer. */
 export function seededSecrets(): Secret[] {
+  const ghosts = GHOST_GAMES.flatMap((ghost) =>
+    ghost.seats.map((seat) => ({
+      label: `Werwolf-Token ${ghost.code}.${seat.seat}`,
+      value: seat.token,
+    })),
+  );
   const perTenant = TENANTS.flatMap((tenant) => [
     {
       label: `Ersatz-Sitzung ${tenant.key}`,
@@ -157,9 +172,14 @@ export function seededSecrets(): Secret[] {
       // dbGetTransferLink gibt dem Spieler seinen eigenen Token als Übergabelink zurück.
       ownedBy: index === 0 ? (`muPlayer${tenant.key}` as const) : undefined,
     })),
+    ...tenant.duel.seats.map((seat, index) => ({
+      label: `Duell-Token ${tenant.key}.${index}`,
+      value: seat.token,
+    })),
   ]);
   return [
     ...perTenant,
+    ...ghosts,
     { label: 'Ersatz-Sitzung low', value: LOW_USER.spareSessionToken, ownedBy: 'betLow' },
     { label: 'Klartext-Passwort', value: LEAK_PASSWORD },
   ];

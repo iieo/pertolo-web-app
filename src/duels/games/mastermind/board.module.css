@@ -1,0 +1,12 @@
+@media (prefers-reduced-motion: no-preference) {
+  .fresh {
+    animation: land 260ms steps(5);
+  }
+}
+
+@keyframes land {
+  from {
+    transform: translateY(18%);
+    opacity: 0.2;
+  }
+}

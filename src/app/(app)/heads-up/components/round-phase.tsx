@@ -184,13 +184,13 @@ export function RoundPhase() {
               type="button"
               aria-label={t.markPass}
               onClick={() => answer(false)}
-              className="h-full w-full cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
+              className="h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
             />
             <button
               type="button"
               aria-label={t.markCorrect}
               onClick={() => answer(true)}
-              className="h-full w-full cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
+              className="h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
             />
           </div>
         </>

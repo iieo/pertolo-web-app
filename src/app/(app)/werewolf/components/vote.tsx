@@ -2,230 +2,236 @@
 
 import { useState } from 'react';
 
-import { continueGame, endVote, judge, skipStep, vote } from '../actions';
-import { VOTE } from '../palette';
-import { MyRoleButton } from './my-role';
-import { DeathList, MorningInfo } from './people';
+import { PixelButton } from '@/components/pixel';
+import { cn } from '@/lib/utils';
+
+import { continueGame, endVote, skipStep, vote } from '../actions';
+import { DeathLines, MorningInfo, RosterButton } from './people';
 import { useRoom } from './room-context';
 import {
   ActionError,
+  FooterNote,
   GameScreen,
+  HostButton,
   HostSkip,
-  NameList,
-  PlayerTile,
-  primaryButtonClass,
-  secondaryButtonClass,
-  TileGrid,
+  Sheet,
+  SmallButton,
+  softText,
 } from './ui';
 
 export function VoteScreen() {
-  const { game, view, t, name, run, busy, gameId } = useRoom();
+  const { game, view, t, name, player, run, busy, gameId } = useRoom();
   const current = game?.vote;
   // undefined = nothing picked, null = abstain.
   const [selected, setSelected] = useState<string | null | undefined>(current?.myVote);
   if (!game || !current) return null;
 
   const meAlive = view.players.find((p) => p.isMe)?.alive ?? false;
-  const voted = current.eligibleIds.filter((id) => current.votedIds.includes(id));
   const waiting = current.eligibleIds.filter((id) => !current.votedIds.includes(id));
+  const voted = current.myVote !== undefined;
   const changed = selected !== undefined && selected !== current.myVote;
+  const question = current.second ? t.secondVoteText : t.voteText;
+  const notes: Record<string, string> = {};
+  for (const id of current.targets) {
+    const parts = [
+      id === game.mayorId && t.roles.mayor.name,
+      current.votedIds.includes(id) && t.hasVoted,
+      !player(id)?.connected && t.away,
+    ].filter(Boolean);
+    if (parts.length > 0) notes[id] = parts.join(', ');
+  }
 
   return (
     <GameScreen
-      color={VOTE}
-      headerExtra={<MyRoleButton />}
       title={current.second ? t.secondVoteTitle : t.voteTitle}
-      intro={
+      speaker={t.narrator}
+      lively
+      settled={voted && !changed}
+      extra={!voted && <MorningInfo />}
+      pick={
+        current.canVote
+          ? {
+              label: question,
+              ids: current.targets,
+              selected: selected ? [selected] : [],
+              onToggle: (id) => setSelected((s) => (s === id ? (current.myVote ?? undefined) : id)),
+            }
+          : undefined
+      }
+      notes={notes}
+      actions={
         current.canVote ? (
-          <>
-            {current.second ? t.secondVoteText : t.voteText}
-            {current.myWeight > 1 && <span className="mt-2 block">{t.voteDouble}</span>}
-          </>
-        ) : meAlive ? (
-          t.cannotVote
+          <SmallButton
+            aria-pressed={selected === null}
+            onClick={() => setSelected((s) => (s === null ? undefined : null))}
+          >
+            {t.abstain}
+          </SmallButton>
         ) : (
-          t.youAreOut
+          <RosterButton />
         )
       }
       footer={
         <>
           <ActionError />
-          {current.myVote !== undefined && (
-            <p className="text-center text-base font-semibold" aria-live="polite">
-              {current.myVote === null ? t.youAbstained : t.yourVote(name(current.myVote))}
-            </p>
-          )}
-          {current.canVote && (
-            <button
-              type="button"
-              className={primaryButtonClass}
+          {current.canVote && (!voted || changed) && (
+            <PixelButton
               disabled={busy || !changed}
               onClick={() => selected !== undefined && run(() => vote(gameId, selected))}
             >
-              {t.castVote}
-            </button>
+              {selected === undefined
+                ? t.tapPerson
+                : selected === null
+                  ? t.castAbstain
+                  : t.voteFor(name(selected))}
+            </PixelButton>
           )}
-          {view.isHost && (
-            <button
-              type="button"
-              className={secondaryButtonClass}
-              disabled={busy}
-              onClick={() => run(() => endVote(gameId))}
-            >
-              {t.endVote}
-            </button>
+          {view.isHost && (!current.canVote || voted) && (
+            <HostSkip onSkip={() => run(() => endVote(gameId))} label={t.endVote} />
           )}
         </>
       }
     >
-      <div className="flex flex-col gap-12">
-        {current.canVote && (
-          <TileGrid label={t.voteTitle}>
-            {current.targets.map((id) => (
-              <PlayerTile
-                key={id}
-                name={name(id)}
-                sub={id === game.mayorId ? t.roles.mayor.name : undefined}
-                selected={selected === id}
-                onClick={() => setSelected(id)}
-              />
-            ))}
-            <PlayerTile
-              name={t.abstain}
-              selected={selected === null}
-              onClick={() => setSelected(null)}
-            />
-          </TileGrid>
-        )}
-        <MorningInfo />
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2">
-          <StatusList heading={t.waitingHeading} names={waiting.map(name)} />
-          <StatusList heading={t.votedHeading} names={voted.map(name)} />
-        </div>
-      </div>
+      {!voted && (
+        <p>
+          {current.canVote ? (
+            <strong>{question}</strong>
+          ) : meAlive ? (
+            t.cannotVote
+          ) : game.allRoles ? (
+            t.youSeeAllRoles
+          ) : (
+            t.youAreOut
+          )}
+          {current.canVote && current.myWeight > 1 && ` ${t.voteDouble}`}
+        </p>
+      )}
+      {voted && (
+        <p aria-live="polite">
+          <strong>
+            {current.myVote === null ? t.youAbstained : t.yourVote(name(current.myVote))}
+          </strong>
+          {` ${t.changeVoteHint}`}
+        </p>
+      )}
+      {(voted || !current.canVote) && (
+        <p>
+          {t.votedCount(current.eligibleIds.length - waiting.length, current.eligibleIds.length)}
+          {waiting.length > 0 &&
+            ` ${t.waitingFor(
+              waiting
+                .map((id) => (player(id)?.connected ? name(id) : `${name(id)} (${t.away})`))
+                .join(', '),
+            )}`}
+        </p>
+      )}
     </GameScreen>
   );
 }
 
-function StatusList({ heading, names }: { heading: string; names: string[] }) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">{`${heading} (${names.length})`}</h2>
-      <ul className="flex flex-col gap-1">
-        {names.map((n) => (
-          <li key={n} className="text-base wrap-break-word">
-            {n}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+/** What the vote decided, in one sentence. */
+export function useVerdict() {
+  const { game, t, name, player } = useRoom();
+  const result = game?.voteResult;
+  if (!game || !result) return null;
+  const id = result.eliminatedId;
+  if (!id) return { id, role: null, text: result.tally.length === 0 ? t.noVotes : t.tie };
+  if (result.idiotRevealed) return { id, role: null, text: t.idiotRevealed(name(id)) };
+  const role = game.announcement.find((d) => d.playerId === id)?.role ?? player(id)?.role ?? null;
+  return { id, role, text: result.scapegoat ? t.scapegoatDied(name(id)) : t.eliminated(name(id)) };
 }
 
 export function VoteResultScreen() {
-  const { game, view, t, name, player, run, busy, gameId } = useRoom();
+  const { game, view, t, name, run, busy, gameId } = useRoom();
+  const verdict = useVerdict();
   const result = game?.voteResult;
-  if (!game || !result) return null;
+  if (!game || !result || !verdict) return null;
 
-  const eliminated = player(result.eliminatedId);
-  const eliminatedRole =
-    game.announcement.find((d) => d.playerId === result.eliminatedId)?.role ?? eliminated?.role;
   const chain = game.announcement.filter((d) => d.playerId !== result.eliminatedId);
   const hunterId = game.pendingHunterId;
 
   return (
     <GameScreen
-      color={VOTE}
-      headerExtra={<MyRoleButton />}
       title={result.second ? t.secondResultTitle : t.resultTitle}
+      speaker={t.narrator}
+      actions={
+        <>
+          {(result.tally.length > 0 || result.abstained > 0) && <TallyButton />}
+          <RosterButton />
+        </>
+      }
       footer={
-        view.isHost || game.judgeAvailable ? (
-          <>
-            <ActionError />
-            {game.judgeAvailable && (
-              <>
-                <p className="text-center text-sm text-(--muted)">{t.judgeHint}</p>
-                <button
-                  type="button"
-                  className={secondaryButtonClass}
-                  disabled={busy || hunterId !== null}
-                  onClick={() => run(() => judge(gameId))}
-                >
-                  {t.judgeButton}
-                </button>
-              </>
-            )}
-            {view.isHost && (
-              <>
-                <HostSkip onSkip={() => run(() => skipStep(gameId))} />
-                <button
-                  type="button"
-                  className={primaryButtonClass}
-                  disabled={busy || hunterId !== null}
-                  onClick={() => run(() => continueGame(gameId))}
-                >
-                  {t.continueToNight}
-                </button>
-              </>
-            )}
-          </>
-        ) : undefined
+        <>
+          <ActionError />
+          {view.isHost && (
+            <>
+              <HostSkip onSkip={() => run(() => skipStep(gameId))} />
+              <HostButton
+                from={hunterId === null ? game.nightFrom : null}
+                disabled={busy || hunterId !== null}
+                onClick={() => run(() => continueGame(gameId))}
+              >
+                {t.continueToNight}
+              </HostButton>
+            </>
+          )}
+          {!view.isHost && hunterId === null && (
+            <FooterNote>{t.hostContinues(name(view.hostId))}</FooterNote>
+          )}
+        </>
       }
     >
-      <div className="flex flex-col gap-12">
-        <section className="flex flex-col gap-2" aria-live="polite">
-          {result.eliminatedId && result.idiotRevealed ? (
-            <p className="text-2xl font-semibold md:text-4xl">
-              {t.idiotRevealed(name(result.eliminatedId))}
-            </p>
-          ) : result.eliminatedId ? (
-            <>
-              <p className="text-3xl font-bold wrap-break-word md:text-5xl">
-                {result.scapegoat
-                  ? t.scapegoatDied(name(result.eliminatedId))
-                  : t.eliminated(name(result.eliminatedId))}
-              </p>
-              {eliminatedRole && (
-                <p className="text-xl font-semibold md:text-2xl">{t.roles[eliminatedRole].name}</p>
-              )}
-            </>
-          ) : (
-            <p className="text-2xl font-semibold md:text-4xl">
-              {result.tally.length === 0 ? t.noVotes : t.tie}
-            </p>
-          )}
-          {hunterId && (
-            <p className="mt-4 text-lg font-semibold md:text-xl">
-              {t.hunterChoosing(name(hunterId))}
-            </p>
-          )}
-        </section>
-
+      <div className="flex flex-col gap-1" aria-live="polite">
+        <p>
+          <strong>{verdict.text}</strong>
+          {verdict.role && ` ${t.wasRole(t.roles[verdict.role].name)}`}
+        </p>
         {chain.length > 0 && (
-          <section className="flex flex-col gap-4">
-            <h2 className="text-base font-medium">{t.alsoDied}</h2>
-            <DeathList deaths={chain} />
-          </section>
+          <>
+            <p>{t.alsoDied}</p>
+            <DeathLines deaths={chain} />
+          </>
         )}
-
-        {(result.tally.length > 0 || result.abstained > 0) && (
-          <section className="flex flex-col gap-4">
-            <NameList>
-              {result.tally.map((row) => (
-                <li key={row.playerId} className="flex items-baseline justify-between gap-4">
-                  <span className="min-w-0 text-lg font-semibold wrap-break-word">
-                    {name(row.playerId)}
-                  </span>
-                  <span className="shrink-0 text-base tabular-nums">{t.votesCount(row.votes)}</span>
-                </li>
-              ))}
-            </NameList>
-            {result.abstained > 0 && (
-              <p className="text-base tabular-nums">{t.abstainedCount(result.abstained)}</p>
-            )}
-          </section>
-        )}
+        {hunterId && <p className="font-bold">{t.hunterChoosing(name(hunterId))}</p>}
+        {game.judgeCanStillAct && !hunterId && <p>{t.judgeMayAct}</p>}
       </div>
     </GameScreen>
+  );
+}
+
+function TallyButton() {
+  const { game, t, name } = useRoom();
+  const [open, setOpen] = useState(false);
+  const result = game?.voteResult;
+  if (!result) return null;
+  return (
+    <>
+      <SmallButton onClick={() => setOpen(true)}>{t.whoVoted}</SmallButton>
+      {open && (
+        <Sheet title={t.whoVoted} onClose={() => setOpen(false)}>
+          <ul className="flex flex-col gap-4 text-xl leading-snug">
+            {result.tally.map((row) => (
+              <li key={row.playerId}>
+                <p className="font-bold wrap-anywhere">
+                  {`${name(row.playerId)}: ${t.votesCount(row.votes)}`}
+                </p>
+                {row.voterIds.length > 0 && (
+                  <p className={cn('text-lg wrap-anywhere', softText)}>
+                    {t.votedBy(row.voterIds.map(name).join(', '))}
+                  </p>
+                )}
+              </li>
+            ))}
+            {result.abstained > 0 && (
+              <li className="wrap-anywhere">
+                {result.abstainedIds.length > 0
+                  ? t.abstainedBy(result.abstainedIds.map(name).join(', '))
+                  : t.abstainedCount(result.abstained)}
+              </li>
+            )}
+          </ul>
+        </Sheet>
+      )}
+    </>
   );
 }

@@ -1,0 +1,27 @@
+@media (prefers-reduced-motion: no-preference) {
+  .fresh > * {
+    animation: turn 320ms steps(6) backwards;
+  }
+
+  .fresh > :nth-child(2) {
+    animation-delay: 90ms;
+  }
+
+  .fresh > :nth-child(3) {
+    animation-delay: 180ms;
+  }
+
+  .fresh > :nth-child(4) {
+    animation-delay: 270ms;
+  }
+
+  .fresh > :nth-child(5) {
+    animation-delay: 360ms;
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: scaleY(0.1);
+  }
+}

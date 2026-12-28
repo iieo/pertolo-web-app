@@ -64,7 +64,7 @@ export function CardSurface({
         type="button"
         aria-label={`${label} ${isLastTask ? t.lastTaskHint : t.nextTaskHint}`}
         onClick={advance}
-        className="absolute inset-0 z-10 block h-full w-full cursor-pointer text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
+        className="absolute inset-0 z-10 block h-full w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
       >
         <span
           className={cn(

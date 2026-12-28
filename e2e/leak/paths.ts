@@ -13,6 +13,7 @@ function valueFor(name: string, pattern: string, tenant: CanaryTenant): string {
   if (name === 'gameId') {
     return pattern.startsWith('/werewolf') ? tenant.werewolf.code : tenant.murderi.code;
   }
+  if (name === 'code') return tenant.duel.code;
   // Das Segment ist nur kosmetisch; wer man ist, bestimmt das Claim-Cookie.
   if (name === 'player') return tenant.murderi.orders[1].killer;
   return 'leak-unknown';

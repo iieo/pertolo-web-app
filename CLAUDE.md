@@ -34,7 +34,8 @@ Requires `DATABASE_URL` in `.env`. Copy `.env.example` to get started.
   - `imposter/` — impostor word game: one player gets a different word
   - `bco-trainer/` — sheet music / note trainer using `abcjs`
   - `tiefenrausch/`: idle game in German only. The page just frames the plain HTML/JS game in `public/tiefenrausch/` (no build step, classic scripts, save in localStorage `tiefengluehen-v1`), which is exempt from the design rules, ESLint and Prettier
-  - Offline: `public/sw.js` stores the one-phone games for play without internet. A new game that needs no server while playing goes into its `PAGES` list and must get all its content with the page, not through Server Actions. Server-bound games (`bet`, `murderi`, `werewolf`) are named in `src/components/offline.tsx`. The service worker only runs in production builds
+  - `duels/`: 45 games for two, see "Duels" below
+  - Offline: `public/sw.js` stores the one-phone games for play without internet. A new game that needs no server while playing goes into its `PAGES` list and must get all its content with the page, not through Server Actions. Server-bound games (`bet`, `murderi`, `werewolf`, the online rooms of `duels`) are named in `src/components/offline.tsx`. The service worker only runs in production builds
   - `(legal)/` — impressum / datenschutz static pages
 - `src/app/api/` — REST API routes (docs served via Swagger)
 
@@ -52,6 +53,19 @@ Each game uses a **React Context + Provider** co-located with its route:
 - Schema: `src/db/schema.ts` — tables for drink categories/tasks and impostor words/categories
 - DB instance exported from `src/db/index.ts` as `db`
 - Config at `src/db/drizzle.config.ts`
+
+### Duels
+
+Games for exactly two people, on one phone (offline) or on two phones. Guide for building one: `src/duels/README.md`.
+
+- `src/duels/games/<slug>/`: pure engine (`engine.ts`, contract in `src/duels/types.ts`), board, texts and client. The same engine runs in the browser and on the server
+- `src/duels/kit/`: setup, turn display, handover cover, result, online match, and helpers for boards. The look is central in `kit/look.ts`, `kit/look.module.css` and `kit/seats.tsx`
+- Look: cosy pixel art (night, wood, parchment, lantern light, fonts and colours from `src/components/pixel`). This replaces the plain style of the other games here. Still no emojis and no chips; the pixel font is only for titles, buttons and scores. The explanation is the centre of every setup screen and always reachable in a game through "Regeln"
+- `src/duels/catalog.ts`: all games. `ready: false` hides the tile on `/duels`
+- A new game needs: catalog entry, game folder, page in `src/app/(app)/duels/<slug>/`, entries in `engines.ts`, `room/[code]/game-clients.tsx`, `PAGES` in `public/sw.js` and `e2e/leak/manifest.ts`. `catalog.test.ts` checks this
+- Online rooms (`src/app/(app)/duels/room/`, `src/duels/server/`, tables `duel_rooms` and `duel_limits`) are off until `LIVE` in `src/duels/online.ts` is true, which needs the migration in production first. `NEXT_PUBLIC_DUELS_ONLINE=1` switches them on for tests. Only `engine.view(state, seat)` may leave the server, never the state
+- `pnpm test:duels` runs all engine tests
+- Exceptions from the design rules below: a cover screen between turns in games with secrets, and a turn display with controls on game screens
 
 ### Utilities
 

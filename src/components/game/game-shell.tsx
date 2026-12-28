@@ -106,7 +106,7 @@ function QuitButton({
           e.stopPropagation();
           setConfirmOpen(true);
         }}
-        className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-xl px-2 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-current"
+        className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-xl px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-current"
       >
         <X size={20} aria-hidden />
         {labels.quit}

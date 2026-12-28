@@ -1,0 +1,21 @@
+@media (prefers-reduced-motion: no-preference) {
+  .turn {
+    animation: turn 200ms ease-out;
+  }
+
+  .found {
+    animation: found 420ms ease-out;
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: scaleX(0.05);
+  }
+}
+
+@keyframes found {
+  40% {
+    transform: scale(1.12);
+  }
+}

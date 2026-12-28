@@ -52,7 +52,7 @@ export function Controls({
           ref={primaryRef}
           type="button"
           onClick={primary.onClick}
-          className="flex min-h-14 w-full items-center justify-center rounded-xl px-6 text-lg font-bold outline-none transition-transform duration-150 focus-visible:outline-3 focus-visible:outline-offset-3 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
+          className="flex min-h-14 w-full items-center justify-center rounded-xl px-6 text-lg font-bold transition-transform duration-150 focus-visible:outline-3 focus-visible:outline-offset-3 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
           style={{ backgroundColor: color.fg, color: color.bg, outlineColor: color.fg }}
         >
           {primary.label}
@@ -62,7 +62,7 @@ export function Controls({
         <button
           type="button"
           onClick={secondary.onClick}
-          className="flex min-h-12 w-full items-center justify-center rounded-xl px-6 text-base font-semibold underline decoration-current/40 underline-offset-4 outline-none hover:decoration-current focus-visible:outline-2 focus-visible:outline-current"
+          className="flex min-h-12 w-full items-center justify-center rounded-xl px-6 text-base font-semibold underline decoration-current/40 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-current"
         >
           {secondary.label}
         </button>

@@ -172,7 +172,7 @@ function Option({
       aria-disabled={disabled}
       onClick={onClick}
       className={cn(
-        'flex w-full shrink-0 flex-col gap-1 rounded-xl border-3 px-1 py-2 text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current',
+        'flex w-full shrink-0 flex-col gap-1 rounded-xl border-3 px-1 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current',
         status === 'wrong' ? 'border-dashed' : 'border-solid',
         disabled ? 'cursor-default' : 'cursor-pointer',
       )}

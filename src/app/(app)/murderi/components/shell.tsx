@@ -10,7 +10,7 @@ import { LOCALES } from '../i18n';
 import { setLocale, useT } from '../locale';
 
 const focusRing =
-  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 const buttonBase = cn(
   'w-full min-h-14 px-6 rounded-xl text-base font-semibold flex items-center justify-center text-center transition-colors duration-150 motion-reduce:transition-none disabled:opacity-40 disabled:pointer-events-none',

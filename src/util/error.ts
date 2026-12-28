@@ -27,6 +27,15 @@ export function getErrorMessage(error: unknown) {
   return toErrorWithMessage(error).message;
 }
 
+/**
+ * For the error pages. In production React and the browser only give technical English texts, for
+ * example "Minified React error #441", so people get one fixed sentence. The page shows the ID.
+ */
+export function getPublicErrorMessage(error: unknown) {
+  const message = process.env.NODE_ENV === 'production' ? '' : getErrorMessage(error).trim();
+  return message || 'An unexpected error occurred. Please try again.';
+}
+
 export function getErrorWithStack(error: unknown) {
   const isError = error instanceof Error;
 

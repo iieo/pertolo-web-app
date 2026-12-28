@@ -1,82 +1,90 @@
 'use client';
 
-import { useState } from 'react';
-
-import { playAgain } from '../actions';
-import { END_COLORS } from '../palette';
+import { playAgain, startGame } from '../actions';
+import { PersonRow } from './people';
 import { useRoom } from './room-context';
-import { ActionError, GameScreen, NameList, primaryButtonClass, secondaryButtonClass } from './ui';
+import type { Marks } from './stage';
+import { ActionError, FooterNote, GameScreen, HostButton, PanelHeading } from './ui';
 
 export function EndScreen() {
-  const { game, view, t, name, run, busy, gameId, quit } = useRoom();
-  const [leaving, setLeaving] = useState(false);
+  const { game, view, t, name, run, busy, gameId } = useRoom();
   const end = game?.end;
   if (!end) return null;
+  const marks: Marks = Object.fromEntries(end.winnerIds.map((id) => [id, 'honey']));
 
   return (
     <GameScreen
-      color={END_COLORS[end.winner]}
       title={t.winTitles[end.winner]}
-      intro={t.winTexts[end.winner]}
+      marks={marks}
+      showRole={false}
+      extra={
+        <section className="flex flex-col gap-3 pt-2">
+          {game.announcement.length > 0 && (
+            <p>
+              {`${t.lastDeaths}: ${game.announcement
+                .map((d) => `${name(d.playerId)} (${t.roles[d.role].name})`)
+                .join(', ')}`}
+            </p>
+          )}
+          {end.lovers && <p>{t.lovers(name(end.lovers[0]), name(end.lovers[1]))}</p>}
+          <PanelHeading>{t.everyoneHeading}</PanelHeading>
+          <ul className="flex flex-col gap-2">
+            {view.players.map((p) => {
+              const dealt = end.initialRoles[p.id];
+              return (
+                <PersonRow
+                  key={p.id}
+                  name={p.name}
+                  you={p.isMe}
+                  alive={p.alive}
+                  notes={[
+                    p.role && t.roles[p.role].name,
+                    dealt && dealt !== p.role && t.dealtAs(t.roles[dealt].name),
+                    end.winnerIds.includes(p.id) && t.won,
+                    !p.alive && t.dead,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                />
+              );
+            })}
+          </ul>
+        </section>
+      }
       footer={
         <>
           <ActionError />
           {view.isHost ? (
-            <button
-              type="button"
-              className={primaryButtonClass}
-              disabled={busy}
-              onClick={() => run(() => playAgain(gameId))}
-            >
-              {t.playAgain}
-            </button>
+            <>
+              <HostButton
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    const lobby = await playAgain(gameId);
+                    return lobby.success ? startGame(gameId) : lobby;
+                  })
+                }
+              >
+                {t.playAgain}
+              </HostButton>
+              <HostButton
+                look="secondary"
+                disabled={busy}
+                onClick={() => run(() => playAgain(gameId))}
+              >
+                {t.toLobby}
+              </HostButton>
+            </>
           ) : (
-            <p className="text-center text-base">{t.waitingForNewRound}</p>
+            <FooterNote>{t.waitingForNewRound(name(view.hostId))}</FooterNote>
           )}
-          <button
-            type="button"
-            className={secondaryButtonClass}
-            disabled={leaving}
-            onClick={async () => {
-              setLeaving(true);
-              await quit();
-            }}
-          >
-            {t.quit}
-          </button>
         </>
       }
     >
-      <div className="flex flex-col gap-8">
-        {end.lovers && (
-          <p className="text-lg font-semibold">
-            {t.lovers(name(end.lovers[0]), name(end.lovers[1]))}
-          </p>
-        )}
-        <section className="flex flex-col gap-4">
-          <h2 className="text-2xl font-semibold">{t.everyoneHeading}</h2>
-          <NameList>
-            {view.players.map((p) => {
-              const dealt = end.initialRoles[p.id];
-              const notes = [
-                p.role && t.roles[p.role].name,
-                dealt && dealt !== p.role && t.dealtAs(t.roles[dealt].name),
-                end.winnerIds.includes(p.id) && t.won,
-                !p.alive && t.dead,
-              ].filter(Boolean);
-              return (
-                <li key={p.id}>
-                  <span className="block text-lg font-semibold wrap-break-word">
-                    {p.name}
-                    {p.isMe && <span className="font-normal">{` (${t.you})`}</span>}
-                  </span>
-                  <span className="block text-base">{notes.join(', ')}</span>
-                </li>
-              );
-            })}
-          </NameList>
-        </section>
-      </div>
+      <p>
+        <strong>{end.winnerIds.includes(view.meId) ? t.youWon : t.youLost}</strong>
+        {` ${t.winTexts[end.winner]}`}
+      </p>
     </GameScreen>
   );
 }

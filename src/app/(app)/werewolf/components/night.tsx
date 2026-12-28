@@ -1,24 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { act, skipStep, type ActAction } from '../actions';
+import { PixelButton } from '@/components/pixel';
+
+import { act, type ActAction } from '../actions';
 import type { Dictionary } from '../i18n';
 import type { GameView, Turn } from '../lib/view';
-import { NIGHT } from '../palette';
-import { MyRoleButton } from './my-role';
+import { RosterButton } from './people';
 import { useRoom } from './room-context';
-import {
-  ActionError,
-  GameScreen,
-  HostSkip,
-  PlayerTile,
-  primaryButtonClass,
-  secondaryButtonClass,
-  TileGrid,
-} from './ui';
+import { ActionError, FooterNote, GameScreen, SmallButton, TurnTimer } from './ui';
 
-type NightTurn = Exclude<Turn, { kind: 'hunter' }>;
+type NightTurn = Exclude<Turn, { kind: 'hunter' | 'result' }>;
 type SingleTurnKind =
   | 'wild_child'
   | 'wanderer'
@@ -34,55 +27,112 @@ type SingleTurnKind =
   | 'grumpy_grandma';
 type SingleNightTurn = Extract<NightTurn, { kind: SingleTurnKind }>;
 
+const NOT_YOU_MS = 8000;
+
+/**
+ * Phones lie on the table at night. Every living player sees the same screen with the same button,
+ * whether it is their turn or not. Only the tap opens the private view.
+ */
 export function NightScreen() {
-  const { game } = useRoom();
-  const [seenRound, setSeenRound] = useState(0);
-  if (!game) return null;
-
-  const turn = game.turn;
-  if (turn && turn.kind !== 'hunter') {
-    // A second wolf consensus round starts with fresh picks, so it gets a fresh screen.
-    const key = turn.kind === 'werewolves' ? `werewolves:${turn.chosenIds.length}` : turn.kind;
-    return <NightTurnScreen key={key} turn={turn} />;
+  const { game, refresh } = useRoom();
+  const turn = game?.turn && game.turn.kind !== 'hunter' ? game.turn : null;
+  const [open, setOpen] = useState(false);
+  const [last, setLast] = useState(turn?.kind);
+  if (turn?.kind !== last) {
+    setLast(turn?.kind);
+    // The next call needs a new tap. Only the result still belongs to the same call.
+    if (last !== undefined && turn?.kind !== 'result') setOpen(false);
   }
+  const close = useCallback(() => setOpen(false), []);
 
-  // Information steps end as soon as the player picks, so the result is shown once right after.
-  if (seenRound !== game.round && hasNightResult(game)) {
-    return <NightResult game={game} onDone={() => setSeenRound(game.round)} />;
+  if (!game || !open) {
+    return (
+      <NightRest
+        onOpen={() => {
+          setOpen(true);
+          void refresh();
+        }}
+      />
+    );
   }
-  return <NightRest />;
+  if (!turn) return <NotYourTurn onClose={close} />;
+  if (turn.kind === 'result') return <NightResult game={game} />;
+  // A second wolf consensus round starts with fresh picks, so it gets a fresh screen.
+  const key = turn.kind === 'werewolves' ? `werewolves:${turn.chosenIds.length}` : turn.kind;
+  return <NightTurnScreen key={key} turn={turn} />;
 }
 
-function SkipFooter() {
-  const { run, gameId } = useRoom();
-  return (
+function NightRest({ onOpen }: { onOpen: () => void }) {
+  const { game, view, t, name, narration } = useRoom();
+  const meAlive = view.players.find((p) => p.isMe)?.alive ?? false;
+  const silent = view.isHost && narration.supported && !narration.enabled;
+  const sound = silent && (
     <>
-      <ActionError />
-      <HostSkip onSkip={() => run(() => skipStep(gameId))} />
+      <FooterNote>{t.soundOff}</FooterNote>
+      <PixelButton look="secondary" onClick={narration.toggle}>
+        {t.soundOn}
+      </PixelButton>
     </>
+  );
+
+  if (!meAlive) {
+    return (
+      <GameScreen
+        title={t.nightLabel(game?.round ?? 1)}
+        speaker={t.narrator}
+        actions={<RosterButton />}
+        footer={sound}
+      >
+        <p aria-live="polite">
+          {game?.nightStep ? t.speech.steps[game.nightStep].wake : t.speech.nightFalls}
+        </p>
+        <p>{game?.allRoles ? t.youSeeAllRoles : t.youAreOut}</p>
+      </GameScreen>
+    );
+  }
+  return (
+    <GameScreen
+      title={t.nightLabel(game?.round ?? 1)}
+      speaker={t.narrator}
+      footer={
+        <>
+          {sound}
+          <PixelButton onClick={onOpen}>{t.amITurn}</PixelButton>
+        </>
+      }
+    >
+      <p>{view.isHost ? t.nightTextHost : t.nightText(name(view.hostId))}</p>
+    </GameScreen>
   );
 }
 
-function NightRest() {
-  const { game, view, t, name } = useRoom();
-  const me = game?.me;
-  const meAlive = view.players.find((p) => p.isMe)?.alive ?? false;
-
+/** Same look and place for all private night views, only the words differ. */
+function PrivateText({ lead, children }: { lead?: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => ref.current?.focus({ preventScroll: true }), []);
   return (
-    <GameScreen color={NIGHT} center headerExtra={<MyRoleButton />} footer={<SkipFooter />}>
-      <div className="flex flex-col items-center gap-6 text-center">
-        <h1 className="text-6xl font-bold tracking-tight md:text-8xl">{t.nightTitle}</h1>
-        <p className="max-w-md text-lg leading-relaxed text-(--muted) md:max-w-xl md:text-2xl">
-          {t.nightText}
-        </p>
-        {!meAlive && <p className="max-w-md text-base text-(--muted)">{t.youAreOut}</p>}
-        {meAlive && me?.loverId && game?.round === 1 && (
-          <div className="flex max-w-md flex-col gap-2 text-base leading-relaxed md:max-w-xl md:text-lg">
-            <p>{t.loverInfo(name(me.loverId))}</p>
-            {me.loversMixed !== null && <p>{me.loversMixed ? t.loversMixed : t.loversSame}</p>}
-          </div>
-        )}
-      </div>
+    <div ref={ref} tabIndex={-1} className="flex flex-col gap-2 outline-none">
+      {lead && <p className="font-bold">{lead}</p>}
+      {children}
+    </div>
+  );
+}
+
+function NotYourTurn({ onClose }: { onClose: () => void }) {
+  const { game, t } = useRoom();
+  useEffect(() => {
+    const timer = setTimeout(onClose, NOT_YOU_MS);
+    return () => clearTimeout(timer);
+  }, [onClose]);
+  return (
+    <GameScreen
+      key="not-you"
+      title={t.nightLabel(game?.round ?? 1)}
+      footer={<PixelButton onClick={onClose}>{t.eyesClosed}</PixelButton>}
+    >
+      <PrivateText>
+        <p>{t.notYourTurn}</p>
+      </PrivateText>
     </GameScreen>
   );
 }
@@ -98,89 +148,67 @@ function roundResults(game: GameView) {
   };
 }
 
-function hasNightResult(game: GameView) {
-  return Object.values(roundResults(game)).some(Boolean);
-}
-
-function NightResult({ game, onDone }: { game: GameView; onDone: () => void }) {
-  const { t, name } = useRoom();
+function NightResult({ game }: { game: GameView }) {
+  const { t, name, run, busy, gameId } = useRoom();
   const { seer, wolfSeer, fox, detective } = roundResults(game);
 
   let title = t.seerResultTitle;
-  let body: React.ReactNode = null;
-  if (seer) {
-    body = (
-      <>
-        <BigLine lead={t.seerResultText(name(seer.targetId))} value={t.roles[seer.role].name} />
-        <p className="text-lg font-semibold md:text-xl">{t.teamLine(t.teams[seer.team])}</p>
-      </>
-    );
-  } else if (wolfSeer) {
-    body = (
-      <BigLine
-        lead={t.seerResultText(name(wolfSeer.targetId))}
-        value={t.roles[wolfSeer.role].name}
-      />
-    );
+  const lines: string[] = [];
+  const seen = seer ?? wolfSeer;
+  if (seen) {
+    lines.push(`${t.seerResultText(name(seen.targetId))} ${t.roles[seen.role].name}.`);
+    if (seer) lines.push(t.teamLine(t.teams[seer.team]));
   } else if (fox) {
     title = t.foxResultTitle;
-    body = (
-      <>
-        <BigLine lead={t.foxQuestion(name(fox.targetId))} value={fox.wolf ? t.yes : t.no} />
-        {!fox.wolf && <p className="text-lg font-semibold md:text-xl">{t.foxPowerLost}</p>}
-      </>
-    );
+    lines.push(`${t.foxQuestion(name(fox.targetId))} ${fox.wolf ? t.yes : t.no}.`);
+    if (!fox.wolf) lines.push(t.foxPowerLost);
   } else if (detective) {
     title = t.detectiveResultTitle;
     const [a, b] = detective.targetIds;
-    body = (
-      <BigLine lead={t.detectiveQuestion(name(a), name(b))} value={detective.same ? t.yes : t.no} />
-    );
+    lines.push(`${t.detectiveQuestion(name(a), name(b))} ${detective.same ? t.yes : t.no}.`);
   }
 
   return (
     <GameScreen
-      color={NIGHT}
-      center
+      key="result"
+      title={t.nightLabel(game.round)}
       footer={
-        <button type="button" className={primaryButtonClass} onClick={onDone}>
-          {t.understood}
-        </button>
+        <>
+          <ActionError />
+          <TurnTimer />
+          <PixelButton disabled={busy} onClick={() => run(() => act(gameId, { type: 'sleep' }))}>
+            {t.understood}
+          </PixelButton>
+        </>
       }
     >
-      <div className="flex flex-col gap-4">
-        <p className="text-base font-medium text-(--muted)">{title}</p>
-        {body}
-      </div>
+      <PrivateText lead={title}>
+        {lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </PrivateText>
     </GameScreen>
   );
 }
 
-function BigLine({ lead, value }: { lead: string; value: string }) {
-  return (
-    <>
-      <p className="text-2xl font-semibold md:text-4xl">{lead}</p>
-      <p className="text-6xl font-bold tracking-tight wrap-break-word hyphens-auto md:text-8xl">
-        {value}
-      </p>
-    </>
-  );
-}
+type Note = string | null | false | undefined;
 
-/** Intro text plus notes, with the transformation notice for players whose role changed. */
-function Intro({ text, notes = [] }: { text: string; notes?: (string | null | false)[] }) {
+/** The question plus notes, with the news for players whose role changed. */
+function Intro({ role, text, notes = [] }: { role: string; text: string; notes?: Note[] }) {
   const { game, t } = useRoom();
   const cause = game?.me?.transformedBy;
-  const lines = [cause && t.transformed[cause], ...notes].filter(Boolean) as string[];
+  const lines = [
+    cause && t.transformed[cause],
+    game?.me?.wildChild?.converted && t.wildChildConverted,
+    ...notes,
+  ].filter(Boolean) as string[];
   return (
-    <>
-      {text}
+    <PrivateText lead={role}>
+      <p>{text}</p>
       {lines.map((line) => (
-        <span key={line} className="mt-2 block">
-          {line}
-        </span>
+        <p key={line}>{line}</p>
       ))}
-    </>
+    </PrivateText>
   );
 }
 
@@ -338,54 +366,87 @@ function singleConfig(
   }
 }
 
-function SingleTurn({ turn }: { turn: SingleNightTurn }) {
-  const { t, name, run, busy, gameId, view } = useRoom();
-  const [selected, setSelected] = useState<string | null>(null);
-  const config = singleConfig(turn, t, name);
-  const pass = config.pass;
-
+/** One screen for everybody who chooses people at night: same place, same colour, same button. */
+function Choose({
+  role,
+  text,
+  notes,
+  listNotes,
+  targets,
+  selected,
+  onToggle,
+  label,
+  onConfirm,
+  disabled,
+  status,
+  pass,
+}: {
+  role: string;
+  text: string;
+  notes?: Note[];
+  listNotes?: Record<string, string>;
+  targets: string[];
+  selected: string[];
+  onToggle: (id: string) => void;
+  label: string;
+  onConfirm: () => void;
+  disabled: boolean;
+  status?: string | null;
+  pass?: { label: string; onClick: () => void };
+}) {
+  const { t, game, busy } = useRoom();
   return (
     <GameScreen
-      color={NIGHT}
-      headerExtra={<MyRoleButton />}
-      title={config.title}
-      intro={<Intro text={config.text} notes={[config.note ?? null]} />}
+      title={t.nightLabel(game?.round ?? 1)}
+      pick={targets.length > 0 ? { label: text, ids: targets, selected, onToggle } : undefined}
+      notes={listNotes}
+      actions={
+        pass && (
+          <SmallButton disabled={busy} onClick={pass.onClick}>
+            {pass.label}
+          </SmallButton>
+        )
+      }
       footer={
         <>
-          <SkipFooter />
-          <button
-            type="button"
-            className={primaryButtonClass}
-            disabled={busy || !selected}
-            onClick={() => selected && run(() => act(gameId, config.toAction(selected)))}
-          >
-            {t.confirm}
-          </button>
-          {pass && (
-            <button
-              type="button"
-              className={secondaryButtonClass}
-              disabled={busy}
-              onClick={() => run(() => act(gameId, pass.action))}
-            >
-              {pass.label}
-            </button>
-          )}
+          <ActionError />
+          <FooterNote role="status">{status}</FooterNote>
+          <TurnTimer />
+          <PixelButton disabled={busy || disabled} onClick={onConfirm}>
+            {label}
+          </PixelButton>
         </>
       }
     >
-      <TileGrid label={config.title}>
-        {config.targets.map((id) => (
-          <PlayerTile
-            key={id}
-            name={name(id)}
-            sub={id === view.meId ? t.you : undefined}
-            selected={selected === id}
-            onClick={() => setSelected((s) => (s === id && pass ? null : id))}
-          />
-        ))}
-      </TileGrid>
+      <Intro role={role} text={text} notes={notes} />
     </GameScreen>
+  );
+}
+
+function SingleTurn({ turn }: { turn: SingleNightTurn }) {
+  const { t, name, run, gameId } = useRoom();
+  const only = turn.kind === 'infect_father' && turn.victimIds.length === 1;
+  const [selected, setSelected] = useState<string | null>(only ? turn.victimIds[0]! : null);
+  const config = singleConfig(turn, t, (id) => name(id));
+  const pass = config.pass;
+
+  return (
+    <Choose
+      role={config.title}
+      text={config.text}
+      notes={[config.note]}
+      targets={config.targets}
+      selected={selected ? [selected] : []}
+      onToggle={(id) => setSelected((s) => (s === id && !only ? null : id))}
+      label={
+        selected
+          ? (turn.kind === 'infect_father' ? t.infect : t.choose)(name(selected))
+          : t.tapPerson
+      }
+      disabled={!selected}
+      onConfirm={() => selected && run(() => act(gameId, config.toAction(selected)))}
+      pass={pass && { label: pass.label, onClick: () => run(() => act(gameId, pass.action)) }}
+    />
   );
 }
 
@@ -404,192 +465,155 @@ function MultiTurn({
   max: number;
   toAction: (ids: string[]) => ActAction | null;
 }) {
-  const { t, name, run, busy, gameId, view } = useRoom();
+  const { t, name, run, gameId } = useRoom();
   const [selected, setSelected] = useState<string[]>([]);
-  const action = selected.length >= min && selected.length <= max ? toAction(selected) : null;
-
-  const toggle = (id: string) =>
-    setSelected((s) =>
-      s.includes(id)
-        ? s.filter((x) => x !== id)
-        : s.length < max
-          ? [...s, id]
-          : [...s.slice(1), id],
-    );
+  const action = selected.length >= min ? toAction(selected) : null;
 
   return (
-    <GameScreen
-      color={NIGHT}
-      headerExtra={<MyRoleButton />}
-      title={title}
-      intro={<Intro text={text} />}
-      footer={
-        <>
-          <SkipFooter />
-          <button
-            type="button"
-            className={primaryButtonClass}
-            disabled={busy || !action}
-            onClick={() => action && run(() => act(gameId, action))}
-          >
-            {t.confirm}
-          </button>
-        </>
+    <Choose
+      role={title}
+      text={text}
+      targets={targets}
+      selected={selected}
+      onToggle={(id) =>
+        setSelected((s) =>
+          s.includes(id)
+            ? s.filter((x) => x !== id)
+            : s.length < max
+              ? [...s, id]
+              : [...s.slice(1), id],
+        )
       }
-    >
-      <TileGrid label={title}>
-        {targets.map((id) => (
-          <PlayerTile
-            key={id}
-            name={name(id)}
-            sub={id === view.meId ? t.you : undefined}
-            selected={selected.includes(id)}
-            onClick={() => toggle(id)}
-          />
-        ))}
-      </TileGrid>
-    </GameScreen>
+      label={
+        action
+          ? t.choose(selected.map(name).join(t.and))
+          : selected.length > 0
+            ? t.tapOneMore
+            : min > 1
+              ? t.tapTwo
+              : t.tapPerson
+      }
+      disabled={!action}
+      onConfirm={() => action && run(() => act(gameId, action))}
+    />
   );
 }
 
 function WolvesTurn({ turn }: { turn: Extract<NightTurn, { kind: 'werewolves' }> }) {
-  const { t, name, run, busy, gameId, view } = useRoom();
+  const { t, name, run, gameId, view } = useRoom();
   const [selected, setSelected] = useState<string | null>(turn.myPick);
 
-  const pickers = (targetId: string) =>
-    turn.picks
-      .filter((p) => p.targetId === targetId)
-      .map((p) => (p.wolfId === view.meId ? t.you : name(p.wolfId)));
+  const others = turn.picks.filter((p) => p.wolfId !== view.meId);
+  const undecided = others.filter((p) => p.targetId === null).map((p) => name(p.wolfId));
+  const status =
+    turn.myPick === null || others.length === 0
+      ? null
+      : undecided.length > 0
+        ? t.wolvesPicked(name(turn.myPick), undecided.join(', '))
+        : t.wolvesDisagree;
+  const listNotes: Record<string, string> = {};
+  for (const id of turn.targets) {
+    const by = turn.picks.filter((p) => p.targetId === id);
+    if (by.length > 0)
+      listNotes[id] = t.pickedBy(
+        by.map((p) => (p.wolfId === view.meId ? t.you : name(p.wolfId))).join(', '),
+      );
+  }
 
   return (
-    <GameScreen
-      color={NIGHT}
-      headerExtra={<MyRoleButton />}
-      title={t.wolvesTitle}
-      intro={
-        <Intro
-          text={t.wolvesText}
-          notes={[
-            turn.kills > 1 && t.wolvesTwoKills,
-            turn.chosenIds.length > 0 && t.wolvesSecond(name(turn.chosenIds[0])),
-          ]}
-        />
-      }
-      footer={
-        <>
-          <SkipFooter />
-          <button
-            type="button"
-            className={primaryButtonClass}
-            disabled={busy || !selected || selected === turn.myPick}
-            onClick={() =>
-              selected && run(() => act(gameId, { type: 'wolfPick', targetId: selected }))
-            }
-          >
-            {t.confirm}
-          </button>
-        </>
-      }
-    >
-      <TileGrid label={t.wolvesTitle}>
-        {turn.targets.map((id) => {
-          const by = pickers(id);
-          return (
-            <PlayerTile
-              key={id}
-              name={name(id)}
-              sub={by.length > 0 ? t.pickedBy(by.join(', ')) : undefined}
-              selected={selected === id}
-              onClick={() => setSelected(id)}
-            />
-          );
-        })}
-      </TileGrid>
-    </GameScreen>
+    <Choose
+      role={t.wolvesTitle}
+      text={others.length > 0 ? t.wolvesText : t.wolvesAlone}
+      notes={[
+        turn.newPackIds.length > 0 && t.newInPack(turn.newPackIds.map(name).join(t.and)),
+        turn.kills > 1 && t.wolvesTwoKills,
+        turn.chosenIds.length > 0 && t.wolvesSecond(name(turn.chosenIds[0])),
+        ...others.map((p) => p.targetId && t.wolfChose(name(p.wolfId), name(p.targetId))),
+      ]}
+      listNotes={listNotes}
+      targets={turn.targets}
+      selected={selected ? [selected] : []}
+      onToggle={setSelected}
+      status={status}
+      label={selected ? t.choose(name(selected)) : t.tapPerson}
+      disabled={!selected || selected === turn.myPick}
+      onConfirm={() => selected && run(() => act(gameId, { type: 'wolfPick', targetId: selected }))}
+    />
   );
 }
 
+/** Two short questions, sent together after the second. */
 function WitchTurn({ turn }: { turn: Extract<NightTurn, { kind: 'witch' }> }) {
   const { t, name, run, busy, gameId } = useRoom();
+  const victims = turn.victimIds;
+  const healing = turn.canHeal && victims.length > 0;
+  const [step, setStep] = useState<'heal' | 'poison'>(healing ? 'heal' : 'poison');
   const [healId, setHealId] = useState<string | null>(null);
   const [poisonId, setPoisonId] = useState<string | null>(null);
-  const victims = turn.victimIds;
+  const attacked =
+    victims.length > 0
+      ? t.witchVictims(victims.map((id) => name(id)).join(t.and))
+      : t.witchNoVictim;
 
+  const send = (heal: string | null, poison: string | null) =>
+    run(() => act(gameId, { type: 'witch', healId: heal, poisonId: poison }));
+
+  if (step === 'heal') {
+    const next = (id: string | null) => {
+      setHealId(id);
+      if (turn.canPoison) setStep('poison');
+      else void send(id, null);
+    };
+    const target = healId ?? (victims.length === 1 ? victims[0]! : null);
+    return (
+      <Choose
+        key="heal"
+        role={t.witchTitle}
+        text={`${attacked} ${t.witchHealQuestion}`}
+        targets={victims}
+        selected={target ? [target] : []}
+        onToggle={setHealId}
+        label={target ? t.witchHeal(name(target)) : t.tapPerson}
+        disabled={!target}
+        onConfirm={() => next(target)}
+        pass={{ label: t.witchHealPass, onClick: () => next(null) }}
+      />
+    );
+  }
+
+  const before = healing
+    ? healId
+      ? t.witchHealing(name(healId))
+      : t.witchNotHealing
+    : [attacked, victims.length > 0 && t.healUsed].filter(Boolean).join(' ');
+  if (!turn.canPoison) {
+    return (
+      <Choose
+        key="none"
+        role={t.witchTitle}
+        text={`${before} ${t.poisonUsed}`}
+        targets={[]}
+        selected={[]}
+        onToggle={() => {}}
+        label={t.understood}
+        disabled={busy}
+        onConfirm={() => send(healId, null)}
+      />
+    );
+  }
   return (
-    <GameScreen
-      color={NIGHT}
-      headerExtra={<MyRoleButton />}
-      title={t.witchTitle}
-      intro={
-        <Intro
-          text={
-            victims.length > 0
-              ? t.witchVictims(victims.map((id) => name(id)).join(', '))
-              : t.witchNoVictim
-          }
-        />
-      }
-      footer={
-        <>
-          <SkipFooter />
-          <button
-            type="button"
-            className={primaryButtonClass}
-            disabled={busy}
-            onClick={() => run(() => act(gameId, { type: 'witch', healId, poisonId }))}
-          >
-            {t.witchDone}
-          </button>
-        </>
-      }
-    >
-      <div className="flex flex-col gap-8">
-        {victims.length > 0 && (
-          <section className="flex flex-col gap-4">
-            <h2 className="text-2xl font-semibold">{t.witchHealHeading}</h2>
-            {turn.canHeal ? (
-              <>
-                {victims.length > 1 && (
-                  <p className="text-base text-(--muted)">{t.witchHealHint}</p>
-                )}
-                <TileGrid label={t.witchHealHeading}>
-                  {victims.map((id) => (
-                    <PlayerTile
-                      key={id}
-                      name={t.witchHeal(name(id))}
-                      selected={healId === id}
-                      onClick={() => setHealId((h) => (h === id ? null : id))}
-                    />
-                  ))}
-                </TileGrid>
-              </>
-            ) : (
-              <p className="text-base">{t.healUsed}</p>
-            )}
-          </section>
-        )}
-
-        <section className="flex flex-col gap-4">
-          <h2 className="text-2xl font-semibold">{t.witchPoisonHeading}</h2>
-          {turn.canPoison ? (
-            <>
-              <p className="text-base text-(--muted)">{t.witchPoisonHint}</p>
-              <TileGrid label={t.witchPoisonHeading}>
-                {turn.poisonTargets.map((id) => (
-                  <PlayerTile
-                    key={id}
-                    name={name(id)}
-                    selected={poisonId === id}
-                    onClick={() => setPoisonId((p) => (p === id ? null : id))}
-                  />
-                ))}
-              </TileGrid>
-            </>
-          ) : (
-            <p className="text-base">{t.poisonUsed}</p>
-          )}
-        </section>
-      </div>
-    </GameScreen>
+    <Choose
+      key="poison"
+      role={t.witchTitle}
+      text={t.witchPoisonQuestion}
+      notes={[before]}
+      targets={turn.poisonTargets}
+      selected={poisonId ? [poisonId] : []}
+      onToggle={(id) => setPoisonId((p) => (p === id ? null : id))}
+      label={poisonId ? t.witchPoison(name(poisonId)) : t.tapPerson}
+      disabled={!poisonId}
+      onConfirm={() => send(healId, poisonId)}
+      pass={{ label: t.witchPoisonPass, onClick: () => send(healId, null) }}
+    />
   );
 }

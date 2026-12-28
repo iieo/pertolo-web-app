@@ -12,7 +12,7 @@ import { HIDDEN_CARD, ROLE_COLORS, TEAM_COLORS } from '../palette';
 import type { Card, Team } from '../types';
 
 const headerButtonClass =
-  'pointer-events-auto flex min-h-12 items-center rounded-xl px-2 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-current sm:px-3 md:text-base';
+  'pointer-events-auto flex min-h-12 items-center rounded-xl px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-current sm:px-3 md:text-base';
 
 // Sized against the card itself (size container): long words get smaller and may wrap, the
 // block size cap keeps short words from overflowing flat landscape cards.
@@ -129,7 +129,7 @@ export function BoardPhase() {
                   guarded(() => tapCard(index))();
                 }}
                 className={cn(
-                  'flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-md p-1 text-center leading-[1.1] font-bold [container-type:size] outline-none transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:rounded-lg sm:p-2',
+                  'flex min-h-0 min-w-0 items-center justify-center overflow-hidden rounded-md p-1 text-center leading-[1.1] font-bold [container-type:size] transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:rounded-lg sm:p-2',
                   !card.revealed && !showKey && 'cursor-pointer',
                 )}
                 style={cardStyle(card, armed, showKey, turn)}

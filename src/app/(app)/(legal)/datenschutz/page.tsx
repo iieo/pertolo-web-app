@@ -152,7 +152,7 @@ function PrivacyPolicy() {
           Telefon:{' '}
           <a
             href="tel:+4917681701855"
-            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             +4917681701855
           </a>
@@ -160,7 +160,7 @@ function PrivacyPolicy() {
           E-Mail:{' '}
           <a
             href="mailto:leopoldbauer@duck.com"
-            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             leopoldbauer@duck.com
           </a>
@@ -457,7 +457,7 @@ function PrivacyPolicy() {
             href="https://policies.google.com/privacy?hl=de"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             https://policies.google.com/privacy?hl=de
           </a>
@@ -474,7 +474,7 @@ function PrivacyPolicy() {
             href="https://www.dataprivacyframework.gov/participant/5780"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             https://www.dataprivacyframework.gov/participant/5780
           </a>
@@ -508,7 +508,7 @@ function PrivacyPolicy() {
             href="https://developers.google.com/fonts/faq"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             https://developers.google.com/fonts/faq
           </a>{' '}
@@ -517,7 +517,7 @@ function PrivacyPolicy() {
             href="https://policies.google.com/privacy?hl=de"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             https://policies.google.com/privacy?hl=de
           </a>
@@ -534,7 +534,7 @@ function PrivacyPolicy() {
             href="https://www.dataprivacyframework.gov/participant/5780"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             https://www.dataprivacyframework.gov/participant/5780
           </a>
@@ -571,7 +571,7 @@ function PrivacyPolicy() {
             href="https://fontawesome.com/privacy"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             https://fontawesome.com/privacy
           </a>
@@ -583,7 +583,7 @@ function PrivacyPolicy() {
         Quelle:{' '}
         <a
           href="https://www.e-recht24.de"
-          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           https://www.e-recht24.de
         </a>

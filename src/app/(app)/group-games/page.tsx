@@ -213,7 +213,7 @@ export default function GroupGamesPage() {
                         : undefined
                     }
                     className={[
-                      'flex min-h-20 w-full flex-col items-start justify-end gap-1 rounded-xl p-4 text-left outline-none transition-colors duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:min-h-24',
+                      'flex min-h-20 w-full flex-col items-start justify-end gap-1 rounded-xl p-4 text-left transition-colors duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:min-h-24',
                       isClaimed
                         ? 'cursor-default'
                         : 'bg-white/10 text-white hover:bg-white/15 disabled:cursor-default',
@@ -281,7 +281,7 @@ export default function GroupGamesPage() {
               type="button"
               autoFocus
               onClick={handleDismiss}
-              className="flex min-h-14 w-full items-center justify-center rounded-xl px-6 text-base font-semibold outline-none transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current motion-reduce:transition-none sm:w-auto sm:self-start sm:px-12"
+              className="flex min-h-14 w-full items-center justify-center rounded-xl px-6 text-base font-semibold transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current motion-reduce:transition-none sm:w-auto sm:self-start sm:px-12"
               style={{ backgroundColor: revealedGroup.fg, color: revealedGroup.bg }}
             >
               Los geht&apos;s!

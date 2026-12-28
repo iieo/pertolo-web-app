@@ -1,8 +1,8 @@
 name: Leak Sweep
 
-# Fragt die laufende App (Produktions-Build) mit zehn Personas nach allen Seiten, Routen und
+# Fragt die laufende App (Produktions-Build) mit zwölf Personas nach allen Seiten, Routen und
 # Server Actions des jeweils anderen Kanarien-Mandanten (Bet-Nutzer, Werwolf-Spiel,
-# Murderi-Spiel) und prüft, dass weder fremde Marker noch Geheimnisse (Passwort-Hashes,
+# Murderi-Spiel, Duell-Raum) und prüft, dass weder fremde Marker noch Geheimnisse (Passwort-Hashes,
 # Sitzungs-, Spieler- und Claim-Tokens, BETTER_AUTH_SECRET, DATABASE_URL) noch SQL-, DB- oder
 # Stacktrace-Fehlertexte in Antwort, HTML, RSC-Payload, Headern oder Set-Cookie stehen. Jede
 # Server Action wird aufgerufen, auch mit vergifteten Argumenten. Dazu der Ratchet ohne App
@@ -80,6 +80,8 @@ jobs:
       NEXT_PUBLIC_BETTER_AUTH_URL: http://localhost:3199
       E2E_BASE_URL: http://localhost:3199
       NEXT_TELEMETRY_DISABLED: '1'
+      # Schaltet die Online-Räume der Duelle ein, damit der Sweep sie prüft.
+      NEXT_PUBLIC_DUELS_ONLINE: '1'
 
     steps:
       - name: Check out repository
@@ -108,6 +110,10 @@ jobs:
 
       - name: Migrate database
         run: pnpm db:migrate
+
+      # Der Datenbankteil dieser Tests läuft nur mit DATABASE_URL, also nicht in ci.yml.
+      - name: Online-Räume der Duelle testen
+        run: pnpm exec vitest run "src/app/(app)/duels/room"
 
       - name: Build
         run: pnpm build

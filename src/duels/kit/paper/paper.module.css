@@ -1,0 +1,96 @@
+.paper,
+.wood,
+.tile {
+  border: 3px solid #221a2c;
+}
+
+.paper {
+  background-color: #ecdcb4;
+  color: #2a1d33;
+  box-shadow:
+    inset 0 3px 0 #f8edcf,
+    inset 0 -4px 0 #cbb084;
+}
+
+.wood {
+  background-color: #5e3b2e;
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 28px,
+    #563529 28px 30px,
+    #643f31 30px 32px
+  );
+  color: #fbeccb;
+  box-shadow:
+    inset 0 3px 0 #8a5a3c,
+    inset 0 -4px 0 #3f2730;
+}
+
+.tile {
+  background-color: #ecdcb4;
+  color: #2a1d33;
+  box-shadow:
+    inset 0 3px 0 #f8edcf,
+    inset 0 -5px 0 #cbb084;
+}
+
+/* No extra weight, so the tones below win. */
+@media (hover: hover) {
+  :where(button).tile:where(:not([aria-disabled='true']):hover) {
+    background-color: #f8edcf;
+  }
+}
+
+.right {
+  background-color: #3d6b3c;
+  color: #fff8e0;
+  box-shadow:
+    inset 0 3px 0 #6f9c4f,
+    inset 0 -5px 0 #2b4c33;
+}
+
+.wrong {
+  background-color: #8c3340;
+  color: #fff3e0;
+  box-shadow:
+    inset 0 3px 0 #bb5a55,
+    inset 0 -5px 0 #612437;
+}
+
+.quiet {
+  background-color: #b9a27e;
+  color: #2a1d33;
+  box-shadow: inset 0 -5px 0 #94805f;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 260ms ease-out both;
+  }
+
+  .stamp {
+    animation: stamp 280ms ease-out both;
+  }
+
+  button.tile:not([aria-disabled='true']):active {
+    transform: translateY(2px);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+
+  60% {
+    transform: scale(0.94);
+  }
+}

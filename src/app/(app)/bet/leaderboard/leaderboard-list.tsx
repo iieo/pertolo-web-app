@@ -26,7 +26,7 @@ export function LeaderboardList({ entries }: LeaderboardListProps) {
               <button
                 type="button"
                 onClick={() => setSelectedUser({ ...entry, rank })}
-                className="flex min-h-16 w-full items-center gap-4 rounded-xl px-2 py-4 text-left transition-colors duration-150 outline-none hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:gap-6 sm:px-4"
+                className="flex min-h-16 w-full items-center gap-4 rounded-xl px-2 py-4 text-left transition-colors duration-150 hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:gap-6 sm:px-4"
               >
                 <span
                   className={cn(

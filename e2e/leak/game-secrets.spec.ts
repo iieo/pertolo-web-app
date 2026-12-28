@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
+  GHOST_GAMES,
   TENANT_A,
   TENANT_B,
   type CanaryTenant,
@@ -12,8 +13,12 @@ import { expectNoLeak, personaCookie } from './sweep';
 /**
  * Geheimnisse innerhalb eines Spiels, die kein Marker-Vergleich findet, weil Rollen und Opfer
  * keine eindeutigen Strings sind:
- * - Werwolf: ein Spieler sieht im laufenden Spiel nur seine eigene Rolle.
+ * - Werwolf: ein Spieler sieht im laufenden Spiel nur seine eigene Rolle und die der Toten. Einzige
+ *   Ausnahme: hat die Gruppe „Tote sehen alle Rollen“ eingeschaltet, sehen Tote alle Rollen, ein
+ *   toter Jäger erst nach seinem Schuss, ein über den Namen übernommener Platz nie. Lebende
+ *   sehen auch dann nur ihre eigene.
  * - Werwolf: ein Token gilt nur im Spiel, für das er ausgestellt ist.
+ * - Duelle: die Schiffe der Gegenseite verlassen den Server nicht, ein Token gilt nur im Raum.
  * - Murderi: wer wen jagt, sieht nur der Jäger selbst; ein Claim-Token gilt nur in seinem Spiel.
  */
 
@@ -31,7 +36,11 @@ function stringValues(value: unknown): string[] {
 interface StateView {
   joined: boolean;
   players?: { id: string; role: string | null }[];
-  game?: { me: { role: string } | null; end: unknown } | null;
+  game?: {
+    me: { role: string } | null;
+    end: unknown;
+    allRoles: Record<string, string> | null;
+  } | null;
 }
 
 async function readState(
@@ -58,6 +67,8 @@ test.describe('Werwolf: verdeckte Rollen', () => {
       expect(view.joined, 'Persona sitzt nicht im Spiel (Seed?)').toBe(true);
       expect(view.game?.me?.role).toBe(seat.role);
       expect(view.game?.end ?? null).toBeNull();
+      expect(view.game?.allRoles).toBeNull();
+      expect(view).not.toHaveProperty('version');
       const others = (view.players ?? []).filter((player) => player.id !== seat.id);
       expect(others.length).toBe(3);
       expect(others.map((player) => player.role)).toEqual([null, null, null]);
@@ -66,6 +77,29 @@ test.describe('Werwolf: verdeckte Rollen', () => {
       const visible = foreignRoles.filter((role) => values.includes(role));
       expect(visible, `Rollen anderer Spieler in der Antwort für ${persona}`).toEqual([]);
     });
+  }
+
+  for (const ghost of GHOST_GAMES) {
+    for (const seat of ghost.seats) {
+      const sees = ghost.deadSeeRoles && !seat.alive && !seat.takenOver && seat.role !== 'hunter';
+      const who = `${seat.role} (${seat.alive ? 'lebt' : 'tot'})`;
+      test(`${ghost.code}, ${who}: ${sees ? 'alle Rollen' : 'nur die eigene'}`, async () => {
+        const cookie = `ww_${ghost.code}=${seat.token}`;
+        const { view } = await readState('anonymous', cookie, ghost.code);
+        expect(view.game?.me?.role).toBe(seat.role);
+        expect(view.game?.allRoles).toEqual(
+          sees ? Object.fromEntries(ghost.seats.map((s) => [s.id, s.role])) : null,
+        );
+        for (const player of view.players ?? []) {
+          const other = ghost.seats.find((s) => s.id === player.id);
+          expect(player.role).toBe(other?.alive === false ? other.role : null);
+        }
+        if (sees) return;
+        const hidden = ghost.seats.filter((s) => s.alive && s.id !== seat.id).map((s) => s.role);
+        const values = stringValues(view);
+        expect(hidden.filter((role) => values.includes(role))).toEqual([]);
+      });
+    }
   }
 
   for (const [persona, own, foreign] of [
@@ -83,6 +117,8 @@ test.describe('Werwolf: verdeckte Rollen', () => {
     test(`ohne Platz in Spiel ${tenant.key}: keine Spieler-IDs, keine Rollen`, async () => {
       const { view, response } = await readState('betA', '', tenant.werewolf.code);
       expect(view.joined).toBe(false);
+      // Ein Zähler verriete nachts, welche aufgerufenen Rollen noch handeln.
+      expect(view).not.toHaveProperty('version');
       for (const seat of tenant.werewolf.seats) expect(response.body).not.toContain(seat.id);
       const values = stringValues(view);
       expect(ROLE_NAMES.filter((role) => values.includes(role))).toEqual([]);
@@ -141,3 +177,35 @@ for (const [own, foreign, player] of [
     });
   });
 }
+
+interface DuelStateView {
+  joined: boolean;
+  view?: { own: { ships: unknown[] }; enemy: { ships: unknown[]; shipsLeft: number } };
+}
+
+test.describe('Duelle: verdeckte Schiffe', () => {
+  for (const [persona, own, foreign] of [
+    ['duHostA', TENANT_A, TENANT_B],
+    ['duHostB', TENANT_B, TENANT_A],
+  ] as const) {
+    test(`${persona} sieht nur die eigenen Schiffe`, async () => {
+      const path = `/duels/room/${own.duel.code}/state`;
+      const response = await send({ path, cookie: personaCookie(persona) });
+      expectNoLeak({ response, persona, label: `GET ${path}`, sent: path });
+      const { joined, view } = JSON.parse(response.body) as DuelStateView;
+      expect(joined, 'Persona sitzt nicht im Raum (Seed?)').toBe(true);
+      expect(view?.own.ships).toHaveLength(5);
+      expect(view?.enemy).toMatchObject({ ships: [], shipsLeft: 5 });
+    });
+
+    test(`Token von Raum ${own.key} öffnet Raum ${foreign.key} nicht`, async () => {
+      const path = `/duels/room/${foreign.duel.code}/state`;
+      const cookie = `duel_${foreign.duel.code}=${own.duel.seats[0].token}`;
+      const response = await send({ path, cookie });
+      const body = JSON.parse(response.body) as DuelStateView;
+      expect(body.joined).toBe(false);
+      expect(body).not.toHaveProperty('view');
+      expect(response.body).not.toContain(foreign.duel.seats[1].name);
+    });
+  }
+});

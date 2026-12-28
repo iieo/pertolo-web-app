@@ -3,6 +3,7 @@ import { cw } from '@/util/tailwind';
 function Footer({ className }: { className?: string }) {
   return (
     <footer
+      data-page-footer
       className={cw(
         'font-sans text-center p-2 bg-black text-white flex justify-center gap-4',
         className,

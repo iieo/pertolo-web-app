@@ -1,0 +1,26 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  touch-action: manipulation;
+  outline: none;
+}
+
+.card:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .down {
+    animation: fall 240ms steps(4);
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: scaleY(0.15);
+  }
+}

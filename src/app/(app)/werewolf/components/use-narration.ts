@@ -15,6 +15,11 @@ export interface Narration {
   supported: boolean;
   enabled: boolean;
   toggle: () => void;
+  /** Says a line right away, so the host can check the volume. */
+  test: () => void;
+  /** The browser refused to play without a tap. */
+  blocked: boolean;
+  unblock: () => void;
 }
 
 const subscribeNever = () => () => {};
@@ -59,6 +64,7 @@ function pickVoice(lang: string) {
 export function useNarration(view: JoinedView, t: Dictionary, locale: Locale): Narration {
   const supported = useSyncExternalStore(subscribeNever, audioAvailable, () => false);
   const [enabled, setEnabled] = useState(readEnabled);
+  const [blocked, setBlocked] = useState(false);
   const isHost = view.isHost;
 
   const prev = useRef<NarrationSnapshot | null>(null);
@@ -126,7 +132,14 @@ export function useNarration(view: JoinedView, t: Dictionary, locale: Locale): N
       };
       arm(8000 + line.text.length * 120);
       el.src = `/werewolf/audio/${localeRef.current}/${line.key}.mp3`;
-      el.play().catch(speak);
+      el.play().catch((error: unknown) => {
+        if (!(error instanceof DOMException) || error.name !== 'NotAllowedError') return speak();
+        if (current.current !== line) return;
+        window.clearTimeout(watchdog.current);
+        current.current = null;
+        queue.current = [line, ...queue.current];
+        setBlocked(true);
+      });
     };
     step();
   }, [element]);
@@ -153,8 +166,9 @@ export function useNarration(view: JoinedView, t: Dictionary, locale: Locale): N
     });
   }, [element]);
 
+  // Every phone is prepared, because each one may become the narrator when the host drops out.
   useEffect(() => {
-    if (!supported || !isHost) return;
+    if (!supported) return;
     if (speechAvailable()) window.speechSynthesis.getVoices();
     window.addEventListener('click', prime, true);
     window.addEventListener('keydown', prime, true);
@@ -164,7 +178,7 @@ export function useNarration(view: JoinedView, t: Dictionary, locale: Locale): N
       window.removeEventListener('keydown', prime, true);
       window.removeEventListener('touchend', prime, true);
     };
-  }, [supported, isHost, prime]);
+  }, [supported, prime]);
 
   useEffect(() => {
     if (!isHost) {
@@ -189,5 +203,21 @@ export function useNarration(view: JoinedView, t: Dictionary, locale: Locale): N
     else stopAll();
   }, [enabled, prime, stopAll]);
 
-  return useMemo(() => ({ supported, enabled, toggle }), [supported, enabled, toggle]);
+  const unblock = useCallback(() => {
+    setBlocked(false);
+    playNext();
+  }, [playNext]);
+
+  const test = useCallback(() => {
+    setEnabled(true);
+    storeEnabled(true);
+    stopAll();
+    queue.current = [{ key: 'night-falls', text: t.speech.nightFalls, droppable: true }];
+    playNext();
+  }, [playNext, stopAll, t]);
+
+  return useMemo(
+    () => ({ supported, enabled, toggle, test, blocked: blocked && isHost && enabled, unblock }),
+    [supported, enabled, toggle, test, blocked, isHost, unblock],
+  );
 }

@@ -28,6 +28,13 @@ type Tile = {
 // Colors mirror the games' palette.ts. Text colors meet WCAG AA, dark and light tiles alternate.
 const GAMES: Tile[] = [
   {
+    href: '/duels',
+    title: 'Games for Two',
+    description: 'Boards, cards and dice on one phone.',
+    bg: '#06D6A0',
+    fg: INK,
+  },
+  {
     href: '/200-questions',
     title: '200 Questions',
     description: 'Questions that get everyone talking.',
@@ -174,7 +181,7 @@ export default function Home() {
         <header>
           <h1 className="text-5xl font-bold tracking-tight sm:text-6xl lg:text-8xl">Pertolo</h1>
           <p className="mt-2 text-base text-white/60 sm:mt-4 sm:text-lg">
-            Party games to play together on one phone.
+            Games for a group or for two.
           </p>
           <OfflineStatus className="mt-2 min-h-6 text-base text-white/60" />
         </header>
@@ -210,7 +217,7 @@ function GameTile({ tile }: { tile: Tile }) {
   return (
     <Link
       href={tile.href}
-      className="flex h-full min-h-32 flex-col justify-end gap-2 rounded-xl p-6 outline-none transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:active:scale-100 sm:min-h-48 sm:p-8 lg:min-h-64"
+      className="flex h-full min-h-32 flex-col justify-end gap-2 rounded-xl p-6 transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:active:scale-100 sm:min-h-48 sm:p-8 lg:min-h-64"
       style={{ backgroundColor: tile.bg, color: tile.fg }}
     >
       <span className="text-3xl font-bold tracking-tight wrap-break-word hyphens-auto lg:text-4xl">

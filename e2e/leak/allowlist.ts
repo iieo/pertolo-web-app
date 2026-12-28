@@ -62,6 +62,7 @@ export const FOREIGN_SKIPPED: Record<string, string> = {
   'src/app/(app)/bet/create/actions.ts#createBet':
     'Legt eine eigene Wette an und nimmt keine fremde ID (nur Nutzer-IDs für die Freigabe).',
   'src/app/(app)/werewolf/actions.ts#createGame': 'Legt ein eigenes Spiel an, ohne fremde ID.',
+  'src/app/(app)/duels/room/actions.ts#createRoom': 'Legt einen eigenen Raum an, ohne fremde ID.',
   'src/app/(app)/murderi/actions.ts#dbCreateGame': 'Legt ein eigenes Spiel an, ohne fremde ID.',
 };
 

@@ -1,0 +1,57 @@
+.disc {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.before {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .placed {
+    animation: placed 180ms ease-out;
+  }
+
+  .before {
+    animation: turn-away 150ms var(--wait) ease-in both;
+  }
+
+  .after {
+    animation: turn-up 170ms calc(var(--wait) + 150ms) ease-out backwards;
+  }
+
+  .passed {
+    animation: passed 400ms ease-out;
+  }
+}
+
+@keyframes placed {
+  from {
+    transform: scale(1.3);
+    opacity: 0.4;
+  }
+}
+
+@keyframes turn-away {
+  from {
+    visibility: visible;
+  }
+
+  to {
+    transform: scaleX(0);
+    visibility: hidden;
+  }
+}
+
+@keyframes turn-up {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes passed {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}

@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from 'react';
 
+import type { Look } from '@/components/pixel';
 import type { Result } from '@/util/types';
 
 import type { Dictionary, Locale } from '../i18n';
@@ -24,6 +25,9 @@ export interface RoomContextValue {
   player: (id: string | null | undefined) => ViewPlayer | undefined;
   name: (id: string | null | undefined) => string;
   quit: () => Promise<void>;
+  /** The figures of the village by name, the same on every phone. */
+  looks: ReadonlyMap<string, Look>;
+  roleButton: React.ReactNode;
   /** Host-only spoken narration. */
   narration: Narration;
 }

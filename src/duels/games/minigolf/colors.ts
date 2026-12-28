@@ -1,0 +1,21 @@
+/** Flat colours of the lane, for the drawing without WebGL and the small picture in the rules. */
+export const COLORS = {
+  night: '#221a2c',
+  wood: '#a06c48',
+  woodLight: '#c69560',
+  woodDark: '#522f31',
+  green: '#6ca449',
+  greenLight: '#95c052',
+  hedge: '#356845',
+  stone: '#8892a0',
+  water: '#2b7390',
+  waterLight: '#86c9cb',
+  sand: '#ecd4a3',
+  slope: '#4b8543',
+  bumper: '#a63148',
+  bumperLight: '#fbb99d',
+  cream: '#fffdf2',
+  cup: '#1b1928',
+  flag: '#cf5058',
+  balls: ['#f8d26c', '#9cc4dc'],
+} as const;

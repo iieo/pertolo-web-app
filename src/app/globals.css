@@ -2,6 +2,32 @@
 @config '../../tailwind.config.ts';
 @plugin 'tailwindcss-animate';
 
+/* Games for two: low, wide screens and desktops put the names beside the board. */
+@custom-variant duel-wide (@media (orientation: landscape) and (min-width: 640px));
+
+@keyframes duel-roll {
+  from {
+    transform: rotate(-200deg) scale(0.7);
+  }
+}
+
+@keyframes duel-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes duel-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
 @layer base {
   :root {
     --color-warning: c;

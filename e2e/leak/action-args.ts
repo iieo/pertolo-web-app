@@ -7,8 +7,10 @@ import type { ActionParam } from './inventory';
  */
 
 function valuesFor(file: string, tenant: CanaryTenant): Record<string, unknown> {
-  const { bet, werewolf, murderi } = tenant;
-  const code = file.includes('/werewolf/') ? werewolf.code : murderi.code;
+  const { bet, werewolf, murderi, duel } = tenant;
+  let { code } = murderi;
+  if (file.includes('/werewolf/')) ({ code } = werewolf);
+  if (file.includes('/duels/')) ({ code } = duel);
   return {
     betId: bet.privateBetId,
     optionId: bet.optionIds[0],
@@ -22,12 +24,18 @@ function valuesFor(file: string, tenant: CanaryTenant): Record<string, unknown> 
     rawGameId: code,
     gameIdInput: code,
     code,
+    rawCode: code,
+    slug: 'schiffe-versenken',
+    rawOptions: {},
+    version: 1,
+    move: { type: 'shoot', cell: 99 },
     rawName: 'LEAKPROBE',
     playerInput: murderi.orders[1].killer,
     playerId: werewolf.seats[2].id,
     targetId: werewolf.seats[2].id,
     action: { type: 'see', targetId: werewolf.seats[2].id },
     config: null,
+    on: true,
   };
 }
 
@@ -52,7 +60,7 @@ export function buildActionArgs({
 /** Nullbyte und Nicht-UUID: Postgres lehnt beides ab, sobald der Wert die DB erreicht. */
 export const POISON = 'leak\u0000not-a-uuid';
 
-const CODE_PARAMS = new Set(['gameId', 'rawGameId', 'gameIdInput', 'code']);
+const CODE_PARAMS = new Set(['gameId', 'rawGameId', 'gameIdInput', 'code', 'rawCode']);
 
 /**
  * Argumente, die einen DB-Fehler provozieren: der eigene Spielcode bleibt (sonst endet die

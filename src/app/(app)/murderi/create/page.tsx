@@ -211,7 +211,7 @@ export default function CreateGame() {
                     setCreateError(null);
                   }}
                   aria-label={t.remove(player)}
-                  className="-mr-2 flex size-12 shrink-0 items-center justify-center rounded-xl text-white/60 outline-none hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+                  className="-mr-2 flex size-12 shrink-0 items-center justify-center rounded-xl text-white/60 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
                 >
                   <X size={20} aria-hidden />
                 </button>

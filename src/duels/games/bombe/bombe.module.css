@@ -1,0 +1,48 @@
+.face {
+  container-type: size;
+}
+
+@container (max-height: 11.5rem) {
+  .hint {
+    display: none;
+  }
+}
+
+@container (min-height: 22rem) and (min-width: 20rem) {
+  .controls {
+    zoom: 1.25;
+  }
+}
+
+@container (min-height: 30rem) and (min-width: 34rem) {
+  .controls {
+    zoom: 1.7;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shake {
+    animation: shake 0.45s steps(8);
+  }
+  .glow {
+    animation: glow 0.7s steps(6);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+    background-color: #8f2d35;
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes glow {
+  0% {
+    box-shadow: 0 0 0 6px #6fbf73;
+  }
+}

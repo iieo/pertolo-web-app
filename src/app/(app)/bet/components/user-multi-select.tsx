@@ -78,7 +78,7 @@ export function UserMultiSelect({
             aria-expanded={open}
             aria-controls={listId}
             aria-labelledby={labelledBy}
-            className="flex h-14 w-full items-center justify-between gap-4 rounded-xl border border-white/20 px-4 text-left text-base text-white/40 transition-colors duration-150 outline-none hover:border-white/40 focus-visible:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
+            className="flex h-14 w-full items-center justify-between gap-4 rounded-xl border border-white/20 px-4 text-left text-base text-white/40 transition-colors duration-150 hover:border-white/40 focus-visible:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
             onClick={() => setOpen(!open)}
           >
             <span className="truncate">{placeholder}</span>
@@ -143,7 +143,7 @@ export function UserMultiSelect({
                 type="button"
                 onClick={() => handleUnselect(user)}
                 aria-label={`${user.name} entfernen`}
-                className="-mr-2 flex min-h-12 shrink-0 items-center rounded-xl px-2 text-sm font-medium text-white/60 underline decoration-white/30 underline-offset-4 outline-none hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+                className="-mr-2 flex min-h-12 shrink-0 items-center rounded-xl px-2 text-sm font-medium text-white/60 underline decoration-white/30 underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
               >
                 Entfernen
               </button>

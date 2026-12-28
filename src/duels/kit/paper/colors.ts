@@ -1,0 +1,15 @@
+export const OUTLINE = '#221a2c';
+export const PAPER = '#ecdcb4';
+export const PAPER_LIGHT = '#f8edcf';
+export const PAPER_SHADE = '#cbb084';
+export const PAPER_INK = '#2a1d33';
+export const WOOD = '#5e3b2e';
+export const WOOD_LIGHT = '#8a5a3c';
+export const WOOD_DARK = '#3f2730';
+export const CREAM = '#fbeccb';
+export const MOSS = '#3d6b3c';
+export const MOSS_LIGHT = '#6f9c4f';
+export const BRICK = '#8c3340';
+export const BRICK_LIGHT = '#bb5a55';
+export const LANTERN = '#ffcf6b';
+export const NIGHT = '#3b3158';

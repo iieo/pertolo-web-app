@@ -4,6 +4,7 @@
  * - Bet: Nutzer A und B, je mit einer privaten Wette (Titel, Beschreibung, Optionen, Einsatz).
  * - Werwolf: Spiel A und B, laufend, mit verdeckten Rollen und Spieler-Tokens.
  * - Murderi: Spiel A und B, alle Plätze vergeben, mit geheimen Opfern und Claim-Tokens.
+ * - Duelle: Raum A und B, je eine laufende Partie Schiffe versenken mit verdeckten Schiffen.
  * Dazu ein neutraler Bet-Nutzer ohne Wetten und eine öffentliche Wette eines dritten Nutzers.
  *
  * Jedes sensible Feld trägt einen Marker `CANARY_<Mandant>_…`. `seed.ts` legt genau diese
@@ -37,6 +38,11 @@ export interface MurderiOrder {
   claimToken: string;
 }
 
+export interface DuelSeat {
+  name: string;
+  token: string;
+}
+
 export interface CanaryTenant {
   key: TenantKey;
   bet: {
@@ -58,6 +64,11 @@ export interface CanaryTenant {
     /** Ring: Opfer von `orders[i]` ist `orders[i + 1]`, das letzte jagt das erste. */
     orders: [MurderiOrder, MurderiOrder, MurderiOrder];
   };
+  duel: {
+    code: string;
+    /** Platz 0 ist die Persona, Platz 1 die Gegenseite. */
+    seats: [DuelSeat, DuelSeat];
+  };
 }
 
 function tenant(key: TenantKey): CanaryTenant {
@@ -74,6 +85,10 @@ function tenant(key: TenantKey): CanaryTenant {
     id: id(`4${n}`),
     killer: `CANARY_${key}_MU_${label}`,
     claimToken: `canary-${lower}-claim-${label.toLowerCase()}-6f1d0c9a4b2e7d3f`,
+  });
+  const duelSeat = (label: string): DuelSeat => ({
+    name: `CANARY_${key}_DU_${label}`,
+    token: `canary${key}duelToken${label}0123456789`,
   });
   return {
     key,
@@ -104,8 +119,50 @@ function tenant(key: TenantKey): CanaryTenant {
       code: `LKM${key}`,
       orders: [order(1, 'ONE'), order(2, 'TWO'), order(3, 'THREE')],
     },
+    duel: {
+      code: `LKDUE${key}`,
+      seats: [duelSeat('HOST'), duelSeat('GUEST')],
+    },
   };
 }
+
+/**
+ * Laufende Werwolf-Spiele mit Toten, einmal mit und einmal ohne „Tote sehen alle Rollen“. Der tote
+ * Jäger muss noch schießen und darf deshalb auch mit der Einstellung nichts sehen. Den Platz des
+ * toten Ältesten hat jemand über den Namen übernommen: das kann auch ein Lebender sein.
+ */
+export interface GhostGame {
+  code: string;
+  deadSeeRoles: boolean;
+  seats: {
+    id: string;
+    name: string;
+    token: string;
+    seat: number;
+    role: 'seer' | 'villager' | 'werewolf' | 'witch' | 'hunter' | 'elder';
+    alive: boolean;
+    takenOver: boolean;
+  }[];
+}
+
+function ghostGame(code: string, digit: number, deadSeeRoles: boolean): GhostGame {
+  const roles = ['seer', 'werewolf', 'witch', 'hunter', 'villager', 'elder'] as const;
+  return {
+    code,
+    deadSeeRoles,
+    seats: roles.map((role, index) => ({
+      id: `00000000-0000-4000-8c0${digit}-${String(index + 1).padStart(12, '0')}`,
+      name: `GHOST_${digit}_${index + 1}`,
+      token: `canaryGhost${digit}wwToken${index + 1}0123456789abcdef`,
+      seat: index + 1,
+      role,
+      alive: !['villager', 'hunter', 'elder'].includes(role),
+      takenOver: role === 'elder',
+    })),
+  };
+}
+
+export const GHOST_GAMES = [ghostGame('LKGA', 1, true), ghostGame('LKGB', 2, false)];
 
 export const TENANT_A = tenant('A');
 export const TENANT_B = tenant('B');
@@ -156,9 +213,11 @@ export type PersonaName =
   | 'wwHostA'
   | 'wwPlayerA'
   | 'muPlayerA'
+  | 'duHostA'
   | 'wwHostB'
   | 'wwPlayerB'
-  | 'muPlayerB';
+  | 'muPlayerB'
+  | 'duHostB';
 
 export const PERSONAS: PersonaName[] = [
   'anonymous',
@@ -168,9 +227,11 @@ export const PERSONAS: PersonaName[] = [
   'wwHostA',
   'wwPlayerA',
   'muPlayerA',
+  'duHostA',
   'wwHostB',
   'wwPlayerB',
   'muPlayerB',
+  'duHostB',
 ];
 
 export const BET_PERSONAS: PersonaName[] = ['betA', 'betB', 'betLow'];
@@ -181,15 +242,17 @@ export const PERSONA_TENANT: Partial<Record<PersonaName, TenantKey>> = {
   wwHostA: 'A',
   wwPlayerA: 'A',
   muPlayerA: 'A',
+  duHostA: 'A',
   wwHostB: 'B',
   wwPlayerB: 'B',
   muPlayerB: 'B',
+  duHostB: 'B',
 };
 
 export interface GameSeat {
   tenant: TenantKey;
-  game: 'werewolf' | 'murderi';
-  /** Index in `seats` (Werwolf) bzw. `orders` (Murderi). */
+  game: 'werewolf' | 'murderi' | 'duel';
+  /** Index in `seats` (Werwolf, Duelle) bzw. `orders` (Murderi). */
   index: number;
 }
 
@@ -198,9 +261,11 @@ export const GAME_SEATS: Partial<Record<PersonaName, GameSeat>> = {
   wwHostA: { tenant: 'A', game: 'werewolf', index: 0 },
   wwPlayerA: { tenant: 'A', game: 'werewolf', index: 1 },
   muPlayerA: { tenant: 'A', game: 'murderi', index: 0 },
+  duHostA: { tenant: 'A', game: 'duel', index: 0 },
   wwHostB: { tenant: 'B', game: 'werewolf', index: 0 },
   wwPlayerB: { tenant: 'B', game: 'werewolf', index: 1 },
   muPlayerB: { tenant: 'B', game: 'murderi', index: 0 },
+  duHostB: { tenant: 'B', game: 'duel', index: 0 },
 };
 
 export function betUserOf(persona: PersonaName): BetUser | undefined {
@@ -210,14 +275,15 @@ export function betUserOf(persona: PersonaName): BetUser | undefined {
   return undefined;
 }
 
-/** Cookie der Werwolf- und Murderi-Personas: so wie der Browser es nach Beitritt hätte. */
+/** Cookie der Spiel-Personas: so wie der Browser es nach Beitritt hätte. */
 export function gameCookie(persona: PersonaName): string {
   const seat = GAME_SEATS[persona];
   if (seat === undefined) return '';
-  const { werewolf, murderi } = tenantByKey(seat.tenant);
+  const { werewolf, murderi, duel } = tenantByKey(seat.tenant);
   if (seat.game === 'werewolf') {
     return `ww_${werewolf.code}=${werewolf.seats[seat.index]?.token ?? ''}`;
   }
+  if (seat.game === 'duel') return `duel_${duel.code}=${duel.seats[seat.index]?.token ?? ''}`;
   return `murderi_${murderi.code}=${murderi.orders[seat.index]?.claimToken ?? ''}`;
 }
 

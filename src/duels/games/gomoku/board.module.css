@@ -1,0 +1,24 @@
+@media (prefers-reduced-motion: no-preference) {
+  .place {
+    animation: place 160ms ease-out;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .win {
+    animation: appear 250ms 160ms ease-out backwards;
+  }
+}
+
+@keyframes place {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

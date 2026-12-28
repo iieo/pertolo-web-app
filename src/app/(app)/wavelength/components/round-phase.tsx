@@ -11,10 +11,10 @@ import { roundColor } from '../palette';
 import { Dial, SpectrumLabels } from './dial';
 
 const overlayClass =
-  'absolute inset-0 z-10 block h-full w-full cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current';
+  'absolute inset-0 z-10 block h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current';
 
 const actionClass =
-  'flex min-h-14 w-full items-center justify-center rounded-xl px-6 text-lg font-bold outline-none transition-transform duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current motion-reduce:transition-none motion-reduce:active:scale-100 md:max-w-sm md:text-xl';
+  'flex min-h-14 w-full items-center justify-center rounded-xl px-6 text-lg font-bold transition-transform duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current motion-reduce:transition-none motion-reduce:active:scale-100 md:max-w-sm md:text-xl';
 
 export function RoundPhase() {
   const {

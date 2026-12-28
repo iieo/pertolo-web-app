@@ -13,7 +13,7 @@ const navItems = [
 ];
 
 const linkFocus =
-  'outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white';
+  'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white';
 
 export function Navigation() {
   const pathname = usePathname();

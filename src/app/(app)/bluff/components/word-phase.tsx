@@ -34,7 +34,7 @@ export function WordPhase({ onQuit }: { onQuit: () => void }) {
         type="button"
         aria-label={`${currentWord.word}. Tippen, um heimlich aufzudecken`}
         onClick={guarded(revealSecret)}
-        className="@container flex h-full w-full flex-1 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-[max(3rem,env(safe-area-inset-bottom))] text-center outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
+        className="@container flex h-full w-full flex-1 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-[max(3rem,env(safe-area-inset-bottom))] text-center focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
       >
         <span className="mx-auto flex w-full max-w-4xl flex-col items-center gap-4">
           <span

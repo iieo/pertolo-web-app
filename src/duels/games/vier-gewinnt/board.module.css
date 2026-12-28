@@ -1,0 +1,21 @@
+@media (prefers-reduced-motion: no-preference) {
+  .drop {
+    animation: drop 420ms cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+
+  .win {
+    animation: appear 250ms 420ms ease-out backwards;
+  }
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(var(--from));
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

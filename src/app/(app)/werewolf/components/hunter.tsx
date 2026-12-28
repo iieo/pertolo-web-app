@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 
+import { PixelButton } from '@/components/pixel';
+
 import { act } from '../actions';
 import type { Turn } from '../lib/view';
-import { HUNTER } from '../palette';
 import { useRoom } from './room-context';
-import { ActionError, GameScreen, PlayerTile, primaryButtonClass, TileGrid } from './ui';
+import { ActionError, GameScreen, TurnTimer } from './ui';
 
 export function HunterTurn({ turn }: { turn: Extract<Turn, { kind: 'hunter' }> }) {
   const { t, name, run, busy, gameId } = useRoom();
@@ -14,35 +15,31 @@ export function HunterTurn({ turn }: { turn: Extract<Turn, { kind: 'hunter' }> }
 
   return (
     <GameScreen
-      color={HUNTER}
       title={t.hunterTitle}
-      intro={t.hunterText}
+      lively
+      pick={{
+        label: t.hunterText,
+        ids: turn.targets,
+        selected: selected ? [selected] : [],
+        onToggle: (id) => setSelected((s) => (s === id ? null : id)),
+      }}
+      marks={selected ? { [selected]: 'berry' } : undefined}
       footer={
         <>
           <ActionError />
-          <button
-            type="button"
-            className={primaryButtonClass}
+          <TurnTimer />
+          <PixelButton
             disabled={busy || !selected}
             onClick={() =>
               selected && run(() => act(gameId, { type: 'hunterShot', targetId: selected }))
             }
           >
-            {t.shoot}
-          </button>
+            {selected ? t.shoot(name(selected)) : t.tapPerson}
+          </PixelButton>
         </>
       }
     >
-      <TileGrid label={t.hunterTitle}>
-        {turn.targets.map((id) => (
-          <PlayerTile
-            key={id}
-            name={name(id)}
-            selected={selected === id}
-            onClick={() => setSelected(id)}
-          />
-        ))}
-      </TileGrid>
+      <p>{t.hunterText}</p>
     </GameScreen>
   );
 }

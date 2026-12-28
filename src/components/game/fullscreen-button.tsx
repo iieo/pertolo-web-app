@@ -44,7 +44,7 @@ export function FullscreenButton({
         else enterFullscreen().then(onEnter);
       }}
       className={cn(
-        'flex min-h-12 min-w-12 items-center justify-center rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-current',
+        'flex min-h-12 min-w-12 items-center justify-center rounded-xl focus-visible:outline-2 focus-visible:outline-current',
         className,
       )}
     >

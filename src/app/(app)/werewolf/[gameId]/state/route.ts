@@ -4,12 +4,16 @@ import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { werewolfPlayersTable } from '@/db/schema';
 
+import { logWerewolfError } from '../../lib/log';
 import {
   handOverHostIfStale,
   hostIsStale,
   loadPlayers,
   lockGame,
   readSnapshot,
+  saveEngine,
+  timedOut,
+  toViewSource,
 } from '../../lib/repo';
 import { normalizeCode, readToken } from '../../lib/session';
 import { View, buildNotJoinedView, buildView } from '../../lib/view';
@@ -41,18 +45,27 @@ export async function GET(_req: Request, { params }: { params: Promise<{ gameId:
     let snapshot = await readSnapshot(gameId, Date.now());
     if (!snapshot) return json({ error: 'GAME_NOT_FOUND' }, 404);
 
-    if (meId && hostIsStale(snapshot.game, snapshot.players, snapshot.now)) {
+    if (
+      meId &&
+      (hostIsStale(snapshot.game, snapshot.players, snapshot.now) || timedOut(snapshot))
+    ) {
+      // Checked again under the lock: many phones poll at the same moment.
       const changed = await db.transaction(async (tx) => {
         const game = await lockGame(tx, gameId);
         if (!game) return false;
-        return handOverHostIfStale(tx, game, await loadPlayers(tx, gameId), Date.now());
+        const players = await loadPlayers(tx, gameId);
+        const now = Date.now();
+        const handedOver = await handOverHostIfStale(tx, game, players, now);
+        const next = timedOut(toViewSource(game, players, now));
+        if (next) await saveEngine(tx, gameId, players, next);
+        return handedOver || next !== null;
       });
       if (changed) snapshot = (await readSnapshot(gameId, Date.now())) ?? snapshot;
     }
 
     return json(meId ? buildView(snapshot, meId) : buildNotJoinedView(snapshot));
   } catch (error) {
-    console.error('[werewolf]', error);
+    logWerewolfError('state', error);
     return json({ error: 'SERVER_ERROR' }, 500);
   }
 }

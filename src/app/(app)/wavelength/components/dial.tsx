@@ -125,7 +125,7 @@ export function Dial({
           aria-valuenow={Math.round(needle ?? 50)}
           aria-valuetext={slider.valueText}
           aria-orientation="horizontal"
-          className="-my-4 cursor-grab touch-none rounded-lg py-4 outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current active:cursor-grabbing"
+          className="-my-4 cursor-grab touch-none rounded-lg py-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current active:cursor-grabbing"
           onPointerDown={(e) => {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);

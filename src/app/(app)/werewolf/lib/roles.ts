@@ -40,6 +40,8 @@ export const ROLES = [
 export type Role = (typeof ROLES)[number];
 export type Team = 'village' | 'wolves' | 'solo';
 export type RolesConfig = Record<Role, number>;
+/** What the roles column holds: the counts plus settings of the round. Missing = off. */
+export type StoredRoles = RolesConfig & { deadSeeRoles?: boolean };
 
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 20;
@@ -103,6 +105,20 @@ export function emptyRoles(): RolesConfig {
   return Object.fromEntries(ROLES.map((r) => [r, 0])) as RolesConfig;
 }
 
+/** Only the counts, without the settings stored next to them. */
+export function roleCounts(config: StoredRoles): RolesConfig {
+  return Object.fromEntries(ROLES.map((r) => [r, config[r] ?? 0])) as RolesConfig;
+}
+
+export function deadSeeRoles(config: StoredRoles): boolean {
+  return config.deadSeeRoles === true;
+}
+
+export function withDeadSeeRoles(config: StoredRoles, on: boolean): StoredRoles {
+  const counts = roleCounts(config);
+  return on ? { ...counts, deadSeeRoles: true } : counts;
+}
+
 export function presetFor(playerCount: number): RolesConfig {
   const n = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, playerCount));
   const roles = emptyRoles();
@@ -127,6 +143,22 @@ export function presetFor(playerCount: number): RolesConfig {
   if (n >= 20) roles.priest = 1;
   roles.villager = n - roleTotal(roles);
   return roles;
+}
+
+/** Villagers fill up whatever the other roles leave open. */
+export function fillVillagers(config: RolesConfig, playerCount: number): RolesConfig {
+  const roles = { ...emptyRoles(), ...config };
+  const special = roleTotal(roles) - roles.villager;
+  const target = Math.max(MIN_PLAYERS, playerCount);
+  return { ...roles, villager: Math.max(0, target - special) };
+}
+
+/** Roles after the group changed: the preset, or the host's own selection with new villagers. */
+export function rolesFor(config: StoredRoles, custom: boolean, playerCount: number): StoredRoles {
+  return withDeadSeeRoles(
+    custom ? fillVillagers(config, playerCount) : presetFor(playerCount),
+    deadSeeRoles(config),
+  );
 }
 
 export function roleTotal(config: RolesConfig): number {

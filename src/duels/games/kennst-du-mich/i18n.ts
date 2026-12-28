@@ -1,0 +1,158 @@
+import type { DuelTexts } from '../../kit/define';
+import type { Locale } from '../../types';
+
+const texts: Record<Locale, DuelTexts> = {
+  de: {
+    goal: 'Du beantwortest Fragen über dich. Die andere Person rät, was du geantwortet hast.',
+    steps: [
+      'In jeder Runde bekommt jede Person drei eigene Fragen und antwortet heimlich und ehrlich.',
+      'Dann ratet ihr: Was hat die andere Person geantwortet? Auf einem Handy gebt ihr es dafür weiter.',
+      'Bei zwei Fragen tippt ihr auf eine Antwort, bei einer schreibt ihr selbst. Ob ein geschriebener Tipp zählt, entscheidet die Person, um die es geht.',
+      'Am Ende der Runde schaut ihr euch alle Antworten zusammen an. Jeder richtige Tipp bringt einen Punkt.',
+    ],
+    win: 'Wer nach der letzten Runde mehr richtige Tipps hat. Bei gleich vielen endet es unentschieden.',
+    details: [
+      {
+        title: 'Die Frage passt nicht?',
+        text: 'Tipp auf Andere Frage. Das geht so oft du willst, solange du noch nicht geantwortet hast.',
+      },
+      {
+        title: 'Vertippt?',
+        text: 'Bei deinen eigenen Antworten kommst du mit Zurück zur Frage davor. Nach der dritten Antwort steht alles fest.',
+      },
+      {
+        title: 'Geschriebene Antworten',
+        text: 'Sind beide Texte gleich, zählt der Tipp sofort. Sonst liest die Person, um die es geht, beides und entscheidet.',
+      },
+    ],
+    options: {
+      kind: {
+        label: 'Ihr seid',
+        description: 'Danach richten sich einige der Fragen.',
+        values: { friends: 'Befreundet', couple: 'Ein Paar', colleagues: 'Im selben Team' },
+      },
+      rounds: { label: 'Runden', values: { '2': '2', '3': '3', '4': '4' } },
+    },
+    errors: {
+      empty: 'Schreib erst etwas.',
+      tooLong: 'Das ist zu lang. Höchstens 60 Zeichen.',
+    },
+  },
+  en: {
+    goal: 'You answer questions about yourself. The other person guesses what you said.',
+    steps: [
+      'In every round each person gets three questions of their own and answers them secretly and honestly.',
+      'Then you guess: what did the other person say? On one phone, pass it on for that.',
+      'For two questions you tap an answer, for one you write your own. The person it is about decides whether a written guess counts.',
+      'At the end of the round you look at all the answers together. Every right guess is a point.',
+    ],
+    win: 'Whoever has more right guesses after the last round. With the same number it is a draw.',
+    details: [
+      {
+        title: 'Don’t like the question?',
+        text: 'Tap Other question. You can do that as often as you like before you have answered.',
+      },
+      {
+        title: 'Tapped the wrong thing?',
+        text: 'While answering, Back takes you to the question before. After your third answer everything is fixed.',
+      },
+      {
+        title: 'Written answers',
+        text: 'If both texts are the same, the guess counts right away. Otherwise the person it is about reads both and decides.',
+      },
+    ],
+    options: {
+      kind: {
+        label: 'You are',
+        description: 'Some of the questions depend on this.',
+        values: { friends: 'Friends', couple: 'A couple', colleagues: 'Colleagues' },
+      },
+      rounds: { label: 'Rounds', values: { '2': '2', '3': '3', '4': '4' } },
+    },
+    errors: {
+      empty: 'Write something first.',
+      tooLong: 'That is too long. 60 characters at most.',
+    },
+  },
+};
+
+export default texts;
+
+export const boardTexts = {
+  de: {
+    answerLocal: (name: string, other: string) => `${name} antwortet, ${other} schaut weg`,
+    answerYou: 'Antworte ehrlich',
+    guessLocal: (name: string, other: string) => `${name} rät, ${other} schaut weg`,
+    guessYou: (name: string) => `Was hat ${name} geantwortet?`,
+    judge: (name: string) => `${name} entscheidet`,
+    judgeYou: 'Zählt der Tipp?',
+    round: (n: number, of: number) => `Runde ${n} von ${of}`,
+    solution: 'Auflösung',
+    aboutYou: (n: number, of: number) => `Frage ${n} von ${of} an dich`,
+    askedTo: (name: string, n: number, of: number) => `Frage ${n} von ${of} an ${name}`,
+    guessTitle: (name: string) => `Was hat ${name} geantwortet?`,
+    swap: 'Andere Frage',
+    back: 'Zurück',
+    done: 'Weiter',
+    thatIsIt: 'Das tippe ich',
+    pickFirst: 'Tipp auf eine Antwort',
+    yourAnswer: 'Deine Antwort',
+    yourGuess: 'Dein Tipp',
+    you: 'Du hast geantwortet',
+    guessOf: (name: string) => `${name} hat getippt`,
+    counts: 'Zählt',
+    countsNot: 'Zählt nicht',
+    doesItCount: 'Meint ihr dasselbe?',
+    waitAnswer: (name: string) => `${name} beantwortet noch die eigenen Fragen. Danach ratet ihr.`,
+    waitGuess: (name: string) => `${name} rät noch. Danach seht ihr alle Antworten.`,
+    waitJudge: (name: string) => `${name} entscheidet gerade, ob dein Tipp zählt.`,
+    knew: (other: string, n: number, of: number) => `${other} kennt ${n} von ${of} Antworten`,
+    aboutTitle: (name: string) => `Fragen an ${name}`,
+    guessed: (name: string) => `Tipp von ${name}`,
+    next: 'Weiter',
+    nextRound: 'Nächste Runde',
+    finish: 'Zum Ergebnis',
+    right: 'richtig',
+    wrong: 'falsch',
+    overview: 'Alle Antworten',
+    together: (n: number, of: number) => `Zusammen kennt ihr ${n} von ${of} Antworten.`,
+  },
+  en: {
+    answerLocal: (name: string, other: string) => `${name} answers, ${other} looks away`,
+    answerYou: 'Answer honestly',
+    guessLocal: (name: string, other: string) => `${name} guesses, ${other} looks away`,
+    guessYou: (name: string) => `What did ${name} say?`,
+    judge: (name: string) => `${name} decides`,
+    judgeYou: 'Does the guess count?',
+    round: (n: number, of: number) => `Round ${n} of ${of}`,
+    solution: 'The answers',
+    aboutYou: (n: number, of: number) => `Question ${n} of ${of} for you`,
+    askedTo: (name: string, n: number, of: number) => `Question ${n} of ${of} for ${name}`,
+    guessTitle: (name: string) => `What did ${name} say?`,
+    swap: 'Other question',
+    back: 'Back',
+    done: 'Next',
+    thatIsIt: 'That’s my guess',
+    pickFirst: 'Tap an answer',
+    yourAnswer: 'Your answer',
+    yourGuess: 'Your guess',
+    you: 'You said',
+    guessOf: (name: string) => `${name} guessed`,
+    counts: 'Counts',
+    countsNot: 'Doesn’t count',
+    doesItCount: 'Do you mean the same thing?',
+    waitAnswer: (name: string) => `${name} is still answering. Then you’ll both guess.`,
+    waitGuess: (name: string) => `${name} is still guessing. Then you’ll see all the answers.`,
+    waitJudge: (name: string) => `${name} is deciding whether your guess counts.`,
+    knew: (other: string, n: number, of: number) => `${other} knew ${n} of ${of} answers`,
+    aboutTitle: (name: string) => `Questions for ${name}`,
+    guessed: (name: string) => `Guess by ${name}`,
+    next: 'Next',
+    nextRound: 'Next round',
+    finish: 'See the result',
+    right: 'right',
+    wrong: 'wrong',
+    overview: 'All answers',
+    together: (n: number, of: number) => `Together you knew ${n} of ${of} answers.`,
+  },
+} satisfies Record<Locale, unknown>;

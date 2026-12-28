@@ -44,7 +44,23 @@ export function useThemeColor(color: string) {
   }, [color]);
 }
 
+let surfaces = 0;
+
+/**
+ * For surfaces that cover the whole page: the page behind does not scroll, and its footer cannot be
+ * reached with the keyboard or a screen reader. Surfaces may lie on top of each other.
+ */
 export function useScrollLock() {
+  useEffect(() => {
+    const footer = document.querySelector<HTMLElement>('[data-page-footer]');
+    surfaces++;
+    if (footer) footer.inert = true;
+    return () => {
+      surfaces--;
+      if (footer) footer.inert = surfaces > 0;
+    };
+  }, []);
+
   useEffect(() => {
     const html = document.documentElement;
     const prevOverflow = html.style.overflow;

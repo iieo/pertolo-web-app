@@ -3,22 +3,21 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 
+import { PixelButton, pixelButtonClass, PixelPanel } from '@/components/pixel';
+
 import { joinGame } from '../actions';
 import { errorMessage } from '../i18n';
 import type { NotJoinedView } from '../lib/view';
-import { BLACK } from '../palette';
+import { useI18n } from './locale';
 import {
+  CalmSwitch,
   inputClass,
   LocaleToggle,
   PageShell,
-  PlayerTile,
-  primaryButtonClass,
+  PanelHeading,
   readStoredName,
   RulesButton,
   storeName,
-  textButtonClass,
-  TileGrid,
-  useI18n,
 } from './ui';
 
 export function JoinForm({
@@ -30,7 +29,7 @@ export function JoinForm({
   view: NotJoinedView;
   onJoined: () => Promise<void>;
 }) {
-  const { locale, t } = useI18n();
+  const { t } = useI18n();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -61,32 +60,23 @@ export function JoinForm({
   const rejoinable = view.rejoinableNames;
 
   return (
-    <PageShell color={BLACK}>
-      <header className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-base font-medium text-(--muted)">{t.title}</p>
-          <h1 className="mt-2 text-5xl font-bold tracking-tight md:text-7xl">
-            {t.joinGameTitle(view.gameId)}
-          </h1>
-        </div>
-        <div className="-mr-2 flex shrink-0 flex-col items-end">
-          <RulesButton t={t} locale={locale} />
-          <LocaleToggle t={t} locale={locale} />
-        </div>
-      </header>
-
-      <div className="mt-12 flex flex-col gap-12 md:max-w-2xl">
-        {view.canJoinNew && (
+    <PageShell
+      title={t.joinGameTitle(view.gameId)}
+      start={<p className="text-xl font-bold">{t.title}</p>}
+      end={<LocaleToggle />}
+    >
+      <PixelPanel className="flex flex-col gap-3">
+        {view.canJoinNew ? (
           <form
-            className="flex max-w-md flex-col gap-6"
+            className="flex flex-col gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               join(String(new FormData(e.currentTarget).get('name') ?? ''));
             }}
           >
-            <p className="text-base text-(--muted) md:text-lg">{t.joinGameHint}</p>
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-medium">{t.nameLabel}</span>
+            <p className="text-xl leading-snug">{t.joinGameHint}</p>
+            <label className="flex flex-col gap-1">
+              <span className="text-lg font-bold">{t.nameLabel}</span>
               <input
                 ref={nameRef}
                 name="name"
@@ -97,46 +87,52 @@ export function JoinForm({
                 className={inputClass}
               />
             </label>
-            <button type="submit" className={primaryButtonClass} disabled={pending}>
+            <PixelButton type="submit" disabled={pending}>
               {t.join}
-            </button>
+            </PixelButton>
           </form>
+        ) : (
+          <p className="text-xl leading-snug">{t.gameRunning}</p>
         )}
-
-        {!view.canJoinNew && <p className="text-lg leading-relaxed md:text-xl">{t.gameRunning}</p>}
-
-        {rejoinable.length > 0 && (
-          <section className="flex flex-col gap-4" aria-labelledby="ww-rejoin-heading">
-            <div className="flex flex-col gap-2">
-              <h2 id="ww-rejoin-heading" className="text-2xl font-semibold">
-                {t.rejoinHeading}
-              </h2>
-              <p className="text-base text-(--muted)">{t.rejoinHint}</p>
-            </div>
-            <TileGrid label={t.rejoinHeading}>
-              {rejoinable.map((name) => (
-                <PlayerTile
-                  key={name}
-                  name={name}
-                  label={t.rejoinAs(name)}
-                  disabled={pending}
-                  onClick={() => join(name)}
-                />
-              ))}
-            </TileGrid>
-          </section>
-        )}
-
         {error && (
-          <p role="alert" className="text-base font-semibold">
+          <p role="alert" className="text-lg font-bold text-[#9f2f45]">
             {errorMessage(t, error)}
           </p>
         )}
+      </PixelPanel>
 
-        <Link href="/werewolf" className={`${textButtonClass} -ml-2 self-start`}>
+      {rejoinable.length > 0 && (
+        <PixelPanel
+          as="section"
+          className="flex flex-col gap-2"
+          aria-labelledby="ww-rejoin-heading"
+        >
+          <PanelHeading id="ww-rejoin-heading">{t.rejoinHeading}</PanelHeading>
+          <p className="text-lg leading-snug">{t.rejoinHint}</p>
+          <div className="grid grid-cols-2">
+            {rejoinable.map((name) => (
+              <PixelButton
+                key={name}
+                look="secondary"
+                className="min-w-0 wrap-anywhere"
+                aria-label={t.rejoinAs(name)}
+                disabled={pending}
+                onClick={() => join(name)}
+              >
+                {name}
+              </PixelButton>
+            ))}
+          </div>
+        </PixelPanel>
+      )}
+
+      <PixelPanel className="flex flex-col gap-1">
+        <CalmSwitch />
+        <RulesButton />
+        <Link href="/werewolf" className={pixelButtonClass('secondary')}>
           {t.backToStart}
         </Link>
-      </div>
+      </PixelPanel>
     </PageShell>
   );
 }

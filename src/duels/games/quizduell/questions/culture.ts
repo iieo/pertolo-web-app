@@ -1,0 +1,183 @@
+import { q, type Question } from './question';
+
+export const culture: readonly Question[] = [
+  q(
+    'Wer malte die Mona Lisa?',
+    'Who painted the Mona Lisa?',
+    ['Leonardo da Vinci', 'Michelangelo', 'Raffael', 'Botticelli'],
+    ['Leonardo da Vinci', 'Michelangelo', 'Raphael', 'Botticelli'],
+  ),
+  q('Wer schrieb „Romeo und Julia“?', 'Who wrote “Romeo and Juliet”?', [
+    'William Shakespeare',
+    'Charles Dickens',
+    'Oscar Wilde',
+    'Lord Byron',
+  ]),
+  q(
+    'Wer schrieb den „Faust“ mit Mephisto und Gretchen?',
+    'Who wrote the “Faust” with Mephisto and Gretchen?',
+    ['Goethe', 'Schiller', 'Lessing', 'Heine'],
+  ),
+  q(
+    'Welcher Maler ist für seine Sonnenblumen berühmt?',
+    'Which painter is famous for his sunflowers?',
+    ['Vincent van Gogh', 'Claude Monet', 'Paul Cézanne', 'Edvard Munch'],
+  ),
+  q(
+    'Wie heißt der Detektiv aus der Baker Street?',
+    'What is the name of the detective from Baker Street?',
+    ['Sherlock Holmes', 'Hercule Poirot', 'Philip Marlowe', 'Kommissar Maigret'],
+    ['Sherlock Holmes', 'Hercule Poirot', 'Philip Marlowe', 'Inspector Maigret'],
+  ),
+  q('Wer schrieb die Bücher über Harry Potter?', 'Who wrote the Harry Potter books?', [
+    'J. K. Rowling',
+    'J. R. R. Tolkien',
+    'C. S. Lewis',
+    'Philip Pullman',
+  ]),
+  q(
+    'Welches Mädchen folgt einem weißen Kaninchen ins Wunderland?',
+    'Which girl follows a white rabbit into Wonderland?',
+    ['Alice', 'Wendy', 'Dorothy', 'Matilda'],
+  ),
+  q(
+    'Wer ist in der griechischen Sage der oberste Gott?',
+    'Who is the king of the gods in Greek mythology?',
+    ['Zeus', 'Hades', 'Apollon', 'Hermes'],
+    ['Zeus', 'Hades', 'Apollo', 'Hermes'],
+  ),
+  q('Welcher Künstler malte „Guernica“?', 'Which artist painted “Guernica”?', [
+    'Pablo Picasso',
+    'Salvador Dalí',
+    'Joan Miró',
+    'Francisco de Goya',
+  ]),
+  q('Wer schrieb „Pippi Langstrumpf“?', 'Who wrote “Pippi Longstocking”?', [
+    'Astrid Lindgren',
+    'Selma Lagerlöf',
+    'Tove Jansson',
+    'Enid Blyton',
+  ]),
+  q(
+    'In welchem Museum hängt die Mona Lisa?',
+    'In which museum does the Mona Lisa hang?',
+    ['Louvre', 'Prado', 'Uffizien', 'Tate Modern'],
+    ['Louvre', 'Prado', 'Uffizi', 'Tate Modern'],
+  ),
+  q(
+    'Was für ein Tier jagt Kapitän Ahab in „Moby Dick“?',
+    'What kind of animal does Captain Ahab hunt in “Moby Dick”?',
+    ['Einen Wal', 'Einen Hai', 'Einen Kraken', 'Einen Bären'],
+    ['A whale', 'A shark', 'A squid', 'A bear'],
+  ),
+  q(
+    'Welche Brüder sammelten deutsche Märchen wie „Rapunzel“?',
+    'Which brothers collected German fairy tales like “Rapunzel”?',
+    ['Brüder Grimm', 'Brüder Mann', 'Brüder Humboldt', 'Brüder Schlegel'],
+    ['Brothers Grimm', 'Brothers Mann', 'Brothers Humboldt', 'Brothers Schlegel'],
+  ),
+  q(
+    'Wer malte die Decke der Sixtinischen Kapelle?',
+    'Who painted the ceiling of the Sistine Chapel?',
+    ['Michelangelo', 'Leonardo da Vinci', 'Tizian', 'Caravaggio'],
+    ['Michelangelo', 'Leonardo da Vinci', 'Titian', 'Caravaggio'],
+  ),
+  q(
+    'Welcher Hobbit erbt in „Der Herr der Ringe“ den Ring von Bilbo?',
+    'Which hobbit inherits the ring from Bilbo in “The Lord of the Rings”?',
+    ['Frodo', 'Merry', 'Pippin', 'Rosie'],
+  ),
+  q('Wer erfand die Figur Hercule Poirot?', 'Who created the character Hercule Poirot?', [
+    'Agatha Christie',
+    'Arthur Conan Doyle',
+    'Dorothy Sayers',
+    'Georges Simenon',
+  ]),
+  q(
+    'Welcher Held der Sage kehrt nach zehn Jahren Irrfahrt nach Ithaka zurück?',
+    'Which hero of legend returns to Ithaca after ten years of wandering?',
+    ['Odysseus', 'Achilles', 'Herakles', 'Perseus'],
+    ['Odysseus', 'Achilles', 'Heracles', 'Perseus'],
+  ),
+  q('Von wem ist das Bild „Der Schrei“?', 'Who made the picture “The Scream”?', [
+    'Edvard Munch',
+    'Gustav Klimt',
+    'Egon Schiele',
+    'Paul Klee',
+  ]),
+  q(
+    'Aus welcher Sprache kommt das Wort Origami?',
+    'Which language does the word origami come from?',
+    ['Japanisch', 'Koreanisch', 'Hindi', 'Türkisch'],
+    ['Japanese', 'Korean', 'Hindi', 'Turkish'],
+  ),
+  q('Wer schrieb den Roman „1984“?', 'Who wrote the novel “1984”?', [
+    'George Orwell',
+    'Aldous Huxley',
+    'Ray Bradbury',
+    'H. G. Wells',
+  ]),
+  q(
+    'Welches Bauwerk entstand in Paris für die Weltausstellung 1889?',
+    'Which structure was built in Paris for the 1889 World’s Fair?',
+    ['Eiffelturm', 'Triumphbogen', 'Louvre-Pyramide', 'Sacré-Cœur'],
+    ['Eiffel Tower', 'Arc de Triomphe', 'Louvre Pyramid', 'Sacré-Cœur'],
+  ),
+  q(
+    'Welche Holzpuppe bekommt beim Lügen eine lange Nase?',
+    'Which wooden puppet grows a long nose when he lies?',
+    ['Pinocchio', 'Petruschka', 'Kasperle', 'Nussknacker'],
+    ['Pinocchio', 'Petrushka', 'Punch', 'Nutcracker'],
+  ),
+  q('Wer schrieb „Der kleine Prinz“?', 'Who wrote “The Little Prince”?', [
+    'Antoine de Saint-Exupéry',
+    'Jules Verne',
+    'Victor Hugo',
+    'Albert Camus',
+  ]),
+  q(
+    'Wie heißt der römische Gott des Meeres?',
+    'What is the Roman god of the sea called?',
+    ['Neptun', 'Mars', 'Merkur', 'Vulcanus'],
+    ['Neptune', 'Mars', 'Mercury', 'Vulcan'],
+  ),
+  q(
+    'Welche Malerin aus Mexiko ist für ihre Selbstporträts bekannt?',
+    'Which painter from Mexico is known for her self-portraits?',
+    ['Frida Kahlo', 'Georgia O’Keeffe', 'Paula Modersohn-Becker', 'Tamara de Lempicka'],
+  ),
+  q(
+    'Was entsteht, wenn man aus vielen kleinen Steinen ein Bild legt?',
+    'What do you call a picture made of many small stones?',
+    ['Ein Mosaik', 'Ein Fresko', 'Ein Relief', 'Eine Collage'],
+    ['A mosaic', 'A fresco', 'A relief', 'A collage'],
+  ),
+  q(
+    'Welcher Vampir stammt aus einem Roman von Bram Stoker?',
+    'Which vampire comes from a novel by Bram Stoker?',
+    ['Dracula', 'Lestat', 'Edward Cullen', 'Carmilla'],
+  ),
+  q(
+    'Wer raubt in der Sage den Reichen und gibt den Armen?',
+    'Who steals from the rich and gives to the poor in legend?',
+    ['Robin Hood', 'König Artus', 'Wilhelm Tell', 'Ivanhoe'],
+    ['Robin Hood', 'King Arthur', 'William Tell', 'Ivanhoe'],
+  ),
+  q(
+    'Wer schrieb die „Göttliche Komödie“?',
+    'Who wrote the “Divine Comedy”?',
+    ['Dante Alighieri', 'Petrarca', 'Boccaccio', 'Machiavelli'],
+    ['Dante Alighieri', 'Petrarch', 'Boccaccio', 'Machiavelli'],
+  ),
+  q(
+    'Welcher Architekt entwarf die Kirche Sagrada Família in Barcelona?',
+    'Which architect designed the Sagrada Família in Barcelona?',
+    ['Antoni Gaudí', 'Le Corbusier', 'Walter Gropius', 'Otto Wagner'],
+  ),
+  q(
+    'Welcher Schweizer Held schoss seinem Sohn einen Apfel vom Kopf?',
+    'Which Swiss hero shot an apple off his son’s head?',
+    ['Wilhelm Tell', 'Siegfried', 'Robin Hood', 'Lancelot'],
+    ['William Tell', 'Siegfried', 'Robin Hood', 'Lancelot'],
+  ),
+];

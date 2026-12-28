@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 export const ACCENT = '#52B788';
 
 const focusRing =
-  'outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
 
 const buttonBase = cn(
   'flex min-h-14 w-full items-center justify-center rounded-xl px-6 text-base font-semibold transition-colors duration-150 motion-reduce:transition-none disabled:pointer-events-none disabled:opacity-40',
@@ -23,7 +23,7 @@ export const smallButtonClass = cn(
 );
 
 export const inputClass =
-  'block h-14 w-full min-w-0 rounded-xl border border-white/20 bg-transparent px-4 text-base text-white transition-colors duration-150 outline-none placeholder:text-white/40 hover:border-white/40 focus-visible:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none';
+  'block h-14 w-full min-w-0 rounded-xl border border-white/20 bg-transparent px-4 text-base text-white transition-colors duration-150 placeholder:text-white/40 hover:border-white/40 focus-visible:border-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none';
 
 export const labelClass = 'block text-base font-semibold text-white';
 export const hintClass = 'text-sm leading-relaxed text-white/60';

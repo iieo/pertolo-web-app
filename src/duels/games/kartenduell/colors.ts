@@ -1,0 +1,23 @@
+/** The sea at dusk with wooden edges, parchment cards and brass. */
+export const COLORS = {
+  outline: '#221a2c',
+  woodDark: '#4a2c33',
+  wood: '#6e4238',
+  woodLight: '#94603f',
+  sea: '#2b4a6b',
+  seaLight: '#39608a',
+  seaDark: '#223a56',
+  sand: '#6b5a5e',
+  parchment: '#f3e3bd',
+  parchmentDark: '#d2b283',
+  ink: '#2a1d2e',
+  art: '#4f7fa8',
+  artDark: '#3c658a',
+  trickArt: '#7a5a8a',
+  trickArtDark: '#644873',
+  brass: '#efb850',
+  pearl: '#e9eef5',
+  attack: '#b5352f',
+  health: '#2f7a45',
+  damage: '#ff8d6b',
+} as const;

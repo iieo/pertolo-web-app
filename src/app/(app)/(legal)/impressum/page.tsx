@@ -30,7 +30,7 @@ function Imprint() {
         Telefon:{' '}
         <a
           href="tel:+4917684994760"
-          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           +49-17681701855
         </a>
@@ -38,7 +38,7 @@ function Imprint() {
         E-Mail:{' '}
         <a
           href="mailto:leopoldbauer@duck.com"
-          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           leopoldbauer@duck.com
         </a>
@@ -97,7 +97,7 @@ function Imprint() {
         <a
           href="https://impressum-generator.de"
           rel="dofollow"
-          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           Impressum-Generator
         </a>{' '}
@@ -105,7 +105,7 @@ function Imprint() {
         <a
           href="https://websitewissen.com/website-erstellen"
           rel="dofollow"
-          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           Website-Erstellung
         </a>
@@ -113,7 +113,7 @@ function Imprint() {
         <a
           href="https://websitewissen.com/homepage-baukasten-vergleich"
           rel="dofollow"
-          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           Homepage-Baukästen
         </a>{' '}
@@ -121,7 +121,7 @@ function Imprint() {
         <a
           href="https://websitewissen.com/shopsysteme-vergleich"
           rel="dofollow"
-          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           Shopsysteme
         </a>
@@ -129,7 +129,7 @@ function Imprint() {
         <a
           href="https://www.kanzlei-hasselbach.de/"
           rel="dofollow"
-          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="rounded-sm text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           Kanzlei Hasselbach
         </a>

@@ -137,7 +137,7 @@ export function RegisterForm() {
         Bereits ein Konto vorhanden?{' '}
         <Link
           href="/bet/login"
-          className="inline-flex min-h-12 items-center rounded-xl px-1 font-semibold text-white underline decoration-white/40 underline-offset-4 outline-none hover:decoration-white focus-visible:outline-2 focus-visible:outline-white"
+          className="inline-flex min-h-12 items-center rounded-xl px-1 font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white focus-visible:outline-2 focus-visible:outline-white"
         >
           Anmelden
         </Link>

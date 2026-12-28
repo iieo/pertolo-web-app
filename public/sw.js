@@ -1,5 +1,6 @@
 // Keeps the one-phone games playable without internet. Only public pages are stored, always fetched
-// without cookies. Murderi, Bet and Werewolf need the server and fall back to /offline.html.
+// without cookies. Murderi, Bet, Werewolf and the online rooms of the duels need the server and fall
+// back to /offline.html.
 
 const CACHE = 'pertolo-offline-v1';
 const STATE_KEY = '/__offline/state';
@@ -27,6 +28,52 @@ const PAGES = [
   '/tiefenrausch',
   '/tiefenrausch/index.html',
   '/bco-trainer',
+  '/duels',
+  '/duels/schiffe-versenken',
+  '/duels/vier-gewinnt',
+  '/duels/kaesekaestchen',
+  '/duels/ultimate-tic-tac-toe',
+  '/duels/muehle',
+  '/duels/dame',
+  '/duels/schach',
+  '/duels/reversi',
+  '/duels/mauerlauf',
+  '/duels/gomoku',
+  '/duels/hex',
+  '/duels/mancala',
+  '/duels/pentago',
+  '/duels/isola',
+  '/duels/inselreich',
+  '/duels/kniffel',
+  '/duels/maexchen',
+  '/duels/backgammon',
+  '/duels/mau-mau',
+  '/duels/schwimmen',
+  '/duels/kartenduell',
+  '/duels/memory-duell',
+  '/duels/wortduell',
+  '/duels/galgenmaennchen',
+  '/duels/mastermind',
+  '/duels/stadt-land-fluss',
+  '/duels/quizduell',
+  '/duels/wer-bin-ich',
+  '/duels/schaetzduell',
+  '/duels/zwei-wahrheiten',
+  '/duels/montagsmaler',
+  '/duels/kennst-du-mich',
+  '/duels/minigolf',
+  '/duels/billard',
+  '/duels/curling',
+  '/duels/bowling',
+  '/duels/artillerie',
+  '/duels/darts',
+  '/duels/elfmeter',
+  '/duels/turmbau',
+  '/duels/reaktionsduell',
+  '/duels/air-hockey',
+  '/duels/seeschlacht',
+  '/duels/bombe',
+  '/duels/fluchtraum',
 ];
 
 const EXTRA_ASSETS = { '/quiz': ['/quiz/goal.png', '/quiz/player.png', '/quiz/wall.png'] };
@@ -134,26 +181,31 @@ async function saveStalePages(build) {
   const state = await readState(cache);
   const isStale = (path) => {
     const page = state[path];
-    return !page || page.build !== build || Date.now() - page.savedAt > MAX_AGE_MS;
+    if (!page || page.build !== build) return true;
+    // Duels have no content from the database, they only change with a new build.
+    if (build && /^\/duels(\/|$)/.test(path)) return false;
+    return Date.now() - page.savedAt > MAX_AGE_MS;
   };
   const isComplete = () => PAGES.every((path) => state[path]);
 
   const queue = PAGES.filter(isStale);
   if (queue.length > 0) {
     if (!isComplete()) await broadcast('saving');
+    const references = new Map();
     await Promise.all(
       Array.from({ length: 3 }, async () => {
         for (let path = queue.shift(); path; path = queue.shift()) {
           try {
-            const assets = await savePage(cache, path);
+            const assets = await savePage(cache, path, references);
             state[path] = { savedAt: Date.now(), build, assets };
+            // After every page, so an interrupted save goes on where it stopped.
+            await cache.put(STATE_KEY, Response.json(state));
           } catch {
             // The previous copy stays, the next visit tries again.
           }
         }
       }),
     );
-    await cache.put(STATE_KEY, Response.json(state));
     await removeUnused(cache, state);
   }
   await broadcast(isComplete() ? 'ready' : 'incomplete');
@@ -169,22 +221,48 @@ async function readState(cache) {
 }
 
 /** Stores a page only together with all its files, so an offline page never lacks a script. */
-async function savePage(cache, path) {
+async function savePage(cache, path, references) {
   const response = await download(path);
   if (!response.headers.get('content-type')?.startsWith('text/html')) throw new Error('Not HTML');
   const html = await response.clone().text();
   if (html.includes('name="offline-copy" content="no"')) throw new Error('Page opted out');
 
-  const assets = [...new Set([...findAssets(path, html), ...(EXTRA_ASSETS[path] ?? [])])];
-  const files = await Promise.all(
-    assets.map(async (asset) => {
-      if (asset.startsWith('/_next/static/') && (await cache.match(asset))) return null;
-      return [asset, await download(asset)];
-    }),
-  );
-  for (const file of files) if (file) await cache.put(file[0], file[1]);
+  const assets = new Set([...findAssets(path, html), ...(EXTRA_ASSETS[path] ?? [])]);
+  // Grows while it runs: scripts loaded later by import() are only named inside other scripts.
+  let batch = [...assets];
+  while (batch.length > 0) {
+    const found = await Promise.all(batch.map((asset) => saveAsset(cache, asset, references)));
+    batch = [...new Set(found.flat())].filter((asset) => !assets.has(asset));
+    for (const asset of batch) assets.add(asset);
+  }
   await cache.put(path, response);
-  return assets;
+  return [...assets];
+}
+
+/** Stores one file and returns the files it names itself. `references` remembers them per save. */
+async function saveAsset(cache, asset, references) {
+  const isHashed = asset.startsWith('/_next/static/');
+  let response = isHashed ? await cache.match(asset) : undefined;
+  if (!response) {
+    response = await download(asset);
+    await cache.put(asset, response.clone());
+  }
+  if (!isHashed || !/\.(js|css)$/.test(asset)) return [];
+  if (!references.has(asset)) references.set(asset, findReferences(asset, await response.text()));
+  return references.get(asset);
+}
+
+/** Turbopack writes the paths of lazy chunks and imported files as "static/…" into the script. */
+function findReferences(asset, text) {
+  if (asset.endsWith('.css')) {
+    return [...text.matchAll(/url\(["']?([^"')]+)["']?\)/g)]
+      .map((match) => new URL(match[1], new URL(asset, self.location.origin)))
+      .filter((url) => url.pathname.startsWith('/_next/static/'))
+      .map((url) => url.pathname);
+  }
+  return [...text.matchAll(/["'/](static\/(?:chunks|media)\/[\w./~%-]+\.\w+)/g)].map(
+    (match) => `/_next/${match[1]}`,
+  );
 }
 
 function findAssets(path, html) {

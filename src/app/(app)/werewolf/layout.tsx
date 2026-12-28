@@ -8,9 +8,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: 'cover',
-  themeColor: '#000000',
+  themeColor: '#151222',
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return <div className="bg-black">{children}</div>;
+  return <div className="bg-[#151222]">{children}</div>;
 }

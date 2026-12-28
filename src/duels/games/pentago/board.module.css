@@ -1,0 +1,36 @@
+@media (prefers-reduced-motion: no-preference) {
+  .place {
+    animation: place 160ms ease-out;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .turn {
+    animation: turn 420ms cubic-bezier(0.4, 0, 0.2, 1);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .win {
+    animation: appear 250ms 420ms ease-out backwards;
+  }
+}
+
+@keyframes place {
+  from {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes turn {
+  from {
+    transform: rotate(var(--from));
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

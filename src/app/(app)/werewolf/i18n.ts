@@ -21,19 +21,17 @@ export type Dictionary = {
   rules: string;
   rulesTitle: string;
   rulesList: string[];
-  rulesRolesHeading: string;
   rulesConfirm: string;
   language: string;
   loading: string;
   connectionLost: string;
 
-  createHeading: string;
   createHint: string;
   nameLabel: string;
   namePlaceholder: string;
   create: string;
-  joinHeading: string;
   joinHint: string;
+  resumeGame: (code: string) => string;
   codeLabel: string;
   join: string;
 
@@ -48,11 +46,17 @@ export type Dictionary = {
   backToStart: string;
 
   codeHeading: string;
-  copyLink: string;
+  shareLink: string;
   linkCopied: string;
   shareHint: string;
+  soundHint: string;
+  soundTest: string;
+  soundOff: string;
+  soundOn: string;
+  soundBlocked: string;
   playersHeading: (count: number) => string;
   you: string;
+  youMark: string;
   host: string;
   offline: string;
   kick: string;
@@ -62,6 +66,10 @@ export type Dictionary = {
   rolesOk: string;
   rolesErrors: Record<RolesError, string>;
   resetPreset: string;
+  changeRoles: string;
+  closeRoles: string;
+  villagersFill: string;
+  biggerIsBetter: string;
   decrease: (role: string) => string;
   increase: (role: string) => string;
   waitingForHost: string;
@@ -70,8 +78,10 @@ export type Dictionary = {
 
   revealTitle: string;
   revealHint: string;
-  tapToReveal: string;
-  tapToHide: string;
+  showRole: string;
+  calledAs: (call: string) => string;
+  calledAgain: (call: string) => string;
+  notCalled: string;
   teamLine: (team: string) => string;
   packHeading: string;
   traitorWolvesHeading: string;
@@ -79,6 +89,50 @@ export type Dictionary = {
   ready: string;
   waitingForOthers: string;
   waitingFor: (names: string) => string;
+
+  and: string;
+  village: string;
+  narrator: string;
+  menu: string;
+  deadSeeRoles: string;
+  deadSeeRolesHint: string;
+  calm: string;
+  calmHint: string;
+  narrationHint: string;
+  fullscreenOn: string;
+  fullscreenOff: string;
+  showList: string;
+  showVillage: string;
+  hasVoted: string;
+  notSelectable: string;
+  tapPerson: string;
+  tapTwo: string;
+  tapOneMore: string;
+  choose: (names: string) => string;
+  skipScene: string;
+  rosterButton: string;
+  amITurn: string;
+  notYourTurn: string;
+  eyesClosed: string;
+  readyHint: string;
+  showRoleAgain: string;
+  hideRole: string;
+  wolfChose: (wolf: string, target: string) => string;
+  witchHealQuestion: string;
+  witchHealPass: string;
+  witchHealing: (name: string) => string;
+  witchNotHealing: string;
+  witchPoisonQuestion: string;
+  witchPoison: (name: string) => string;
+  witchPoisonPass: string;
+  dayLabel: (round: number) => string;
+  hasDied: (names: string, count: number) => string;
+  wasRole: (role: string) => string;
+  nameWasRole: (name: string, role: string) => string;
+  voteFor: (name: string) => string;
+  castAbstain: string;
+  votesCounted: string;
+  whoVoted: string;
 
   myRole: string;
   close: string;
@@ -107,6 +161,9 @@ export type Dictionary = {
   infectUsed: string;
   judgeLeft: string;
   judgeUsed: string;
+  judgeMayAct: string;
+  elderLeft: string;
+  elderUsed: string;
   charmedSelf: string;
   charmedHeading: string;
   charmedNone: string;
@@ -115,8 +172,12 @@ export type Dictionary = {
   beholderNoSeer: string;
 
   nightTitle: string;
-  nightText: string;
+  nightText: (host: string) => string;
+  nightTextHost: string;
+  yourTurn: string;
+  timeLeft: (seconds: number) => string;
   youAreOut: string;
+  youSeeAllRoles: string;
   skipText: string;
   skipButton: string;
 
@@ -141,13 +202,18 @@ export type Dictionary = {
   detectiveTitle: string;
   detectiveText: string;
   wolvesTitle: string;
+  newInPack: (names: string) => string;
   wolvesText: string;
+  wolvesAlone: string;
+  wolvesPicked: (name: string, waitingFor: string) => string;
+  wolvesDisagree: string;
   wolvesTwoKills: string;
   wolvesSecond: (name: string) => string;
   pickedBy: (names: string) => string;
   infectTitle: string;
   infectText: string;
   infectPass: string;
+  infect: (name: string) => string;
   bigBadWolfTitle: string;
   bigBadWolfText: string;
   whiteWolfTitle: string;
@@ -158,12 +224,7 @@ export type Dictionary = {
   witchTitle: string;
   witchVictims: (names: string) => string;
   witchNoVictim: string;
-  witchHealHeading: string;
-  witchHealHint: string;
   witchHeal: (name: string) => string;
-  witchPoisonHeading: string;
-  witchPoisonHint: string;
-  witchDone: string;
   grandmaTitle: string;
   grandmaText: string;
   grandmaLastNote: (name: string) => string;
@@ -171,8 +232,7 @@ export type Dictionary = {
   piperText: (max: number) => string;
   hunterTitle: string;
   hunterText: string;
-  shoot: string;
-  confirm: string;
+  shoot: (name: string) => string;
   seerResultTitle: string;
   seerResultText: (name: string) => string;
   foxResultTitle: string;
@@ -184,7 +244,11 @@ export type Dictionary = {
   understood: string;
 
   dayTitle: string;
-  morningHeading: string;
+  diedHeading: string;
+  quietNight: string;
+  secretText: string;
+  secretButton: string;
+  secretNothing: string;
   noDeaths: string;
   causes: Partial<Record<DeathCause, string>>;
   bearGrowls: string;
@@ -197,6 +261,8 @@ export type Dictionary = {
   deadHeading: string;
   cannotVoteNote: string;
   startVote: string;
+  hostStartsVote: (host: string) => string;
+  away: string;
 
   voteTitle: string;
   secondVoteTitle: string;
@@ -204,17 +270,18 @@ export type Dictionary = {
   secondVoteText: string;
   voteDouble: string;
   abstain: string;
-  castVote: string;
   yourVote: (name: string) => string;
   youAbstained: string;
   cannotVote: string;
-  votedHeading: string;
-  waitingHeading: string;
+  votedCount: (voted: number, total: number) => string;
+  changeVoteHint: string;
   endVote: string;
 
   resultTitle: string;
   secondResultTitle: string;
   votesCount: (count: number) => string;
+  votedBy: (names: string) => string;
+  abstainedBy: (names: string) => string;
   abstainedCount: (count: number) => string;
   eliminated: (name: string) => string;
   scapegoatDied: (name: string) => string;
@@ -225,16 +292,21 @@ export type Dictionary = {
   judgeButton: string;
   judgeHint: string;
   continueToNight: string;
+  hostContinues: (host: string) => string;
 
   winTitles: Record<Winner, string>;
   winTexts: Record<Winner, string>;
   everyoneHeading: string;
+  youWon: string;
+  youLost: string;
+  lastDeaths: string;
   won: string;
   dead: string;
   dealtAs: (role: string) => string;
   lovers: (a: string, b: string) => string;
   playAgain: string;
-  waitingForNewRound: string;
+  toLobby: string;
+  waitingForNewRound: (host: string) => string;
 
   quit: string;
   quitTitle: string;
@@ -279,30 +351,29 @@ const de: Dictionary = {
   rules: 'Regeln',
   rulesTitle: 'Spielregeln',
   rulesList: [
-    'Eine Person erstellt das Spiel, alle anderen treten mit dem Code bei. Ab 3 Personen geht es los, richtig gut wird es ab 8.',
+    'Eine Person erstellt das Spiel, alle anderen treten mit dem Code bei. Ab 3 Personen geht es los, richtig gut wird es ab 6. Seid ihr nur zu dritt oder viert, reißen die Werwölfe in der ersten Nacht niemanden.',
     'Jede Person bekommt geheim eine Rolle. Es gibt das Dorf, die Werwölfe und Einzelgänger, die nur für sich spielen. Die Werwölfe kennen sich.',
-    'Nachts schließen alle die Augen. Wer an der Reihe ist, wird vom Handy geweckt und handelt still.',
+    'Nachts schließen alle die Augen und lassen das Handy an. Das Handy der Spielleitung ruft laut eine Rolle nach der anderen auf. Wer dran ist, öffnet die Augen, tippt auf „Bin ich dran?“, wählt still und schließt die Augen wieder. Auf dem Tisch sehen alle Handys gleich aus, bis jemand tippt.',
     'Am Morgen erfahrt ihr, wer gestorben ist, und seht dessen Rolle. Je nach Rollen erfahrt ihr auch, ob der Bär brummt und wer heute nicht abstimmen darf.',
-    'Tagsüber diskutiert ihr und stimmt ab, wer das Dorf verlassen muss. Die Stimme des Bürgermeisters zählt doppelt. Bei Gleichstand muss niemand gehen, außer es gibt einen Sündenbock.',
+    'Tagsüber diskutiert ihr und stimmt ab, wer das Dorf verlassen muss. Danach seht ihr, wer für wen gestimmt hat. Die Stimme des Bürgermeisters zählt doppelt. Bei Gleichstand muss niemand gehen, außer es gibt einen Sündenbock.',
     'Das Dorf gewinnt, wenn kein Werwolf, kein Weißer Werwolf und kein Serienmörder mehr lebt.',
     'Die Werwölfe gewinnen, sobald sie mindestens so viele sind wie der Rest und weder Weißer Werwolf noch Serienmörder leben. Der Verräter gewinnt mit ihnen.',
     'Einzelgänger gewinnen allein, so wie es bei ihrer Rolle steht. Verliebte aus verschiedenen Lagern gewinnen zusammen, wenn sie die letzten zwei sind.',
     'Manche Rollen ändern sich im Spiel, etwa wenn der Urwolf jemanden infiziert. Dein Handy sagt es dir unter Meine Rolle.',
     'Wer tot ist, schaut zu und verrät nichts.',
+    'Fehlt jemand oder braucht sehr lange, geht das Spiel nach kurzer Zeit von selbst weiter.',
   ],
-  rulesRolesHeading: 'Rollen',
   rulesConfirm: 'Verstanden',
   language: 'Sprache',
   loading: 'Lädt',
   connectionLost: 'Keine Verbindung. Versuche es weiter.',
 
-  createHeading: 'Neues Spiel',
-  createHint: 'Du leitest das Spiel und spielst selbst mit.',
+  createHint: 'Du leitest das neue Spiel und spielst selbst mit.',
   nameLabel: 'Dein Name',
   namePlaceholder: 'Name',
-  create: 'Spiel erstellen',
-  joinHeading: 'Beitreten',
-  joinHint: 'Gib den Code ein, den du bekommen hast.',
+  create: 'Neues Spiel erstellen',
+  joinHint: 'Oder tritt einem Spiel bei. Den Code hat, wer es erstellt hat.',
+  resumeGame: (code) => `Zurück zu Spiel ${code}`,
   codeLabel: 'Code',
   join: 'Beitreten',
 
@@ -317,11 +388,17 @@ const de: Dictionary = {
   backToStart: 'Zum Start',
 
   codeHeading: 'Code',
-  copyLink: 'Link kopieren',
+  shareLink: 'Link teilen',
   linkCopied: 'Link kopiert',
-  shareHint: 'Die anderen treten mit dem Code oder dem Link bei.',
+  shareHint: 'Die anderen treten mit dem Link oder dem Code bei.',
+  soundHint: 'Stell dein Handy laut. Es sagt nachts allen, wer dran ist.',
+  soundTest: 'Ton testen',
+  soundOff: 'Die Sprachausgabe ist aus. Ohne sie weiß nachts niemand, wer dran ist.',
+  soundOn: 'Sprachausgabe einschalten',
+  soundBlocked: 'Dein Browser blockiert den Ton. Tippe hier, damit alle hören, wer dran ist.',
   playersHeading: (count) => `Spieler (${count})`,
   you: 'du',
+  youMark: 'Du',
   host: 'Spielleitung',
   offline: 'offline',
   kick: 'Entfernen',
@@ -332,7 +409,7 @@ const de: Dictionary = {
   rolesErrors: {
     TOO_FEW_PLAYERS: 'Ihr braucht mindestens 3 Spieler.',
     TOO_MANY_PLAYERS: 'Höchstens 20 Spieler.',
-    ROLE_COUNT_MISMATCH: 'Es muss genau eine Rolle pro Spieler geben.',
+    ROLE_COUNT_MISMATCH: 'Es gibt mehr Rollen als Personen. Nimm eine Rolle raus.',
     NO_WOLVES:
       'Es braucht mindestens einen Werwolf, Großen bösen Wolf, ein Wolfsjunges oder einen Urwolf.',
     TOO_MANY_WOLVES:
@@ -341,7 +418,11 @@ const de: Dictionary = {
     GROUP_SIZE: 'Schwestern gibt es nur zu zweit, Brüder nur zu dritt.',
     TOO_MANY_SOLOS: 'Höchstens 3 Einzelgänger pro Spiel.',
   },
-  resetPreset: 'Vorschlag übernehmen',
+  resetPreset: 'Zurück zum Vorschlag',
+  changeRoles: 'Rollen ändern',
+  closeRoles: 'Fertig',
+  villagersFill: 'Füllen automatisch auf, bis es für alle eine Rolle gibt.',
+  biggerIsBetter: 'Ihr könnt starten. Ab 6 Personen macht es mehr Spaß.',
   decrease: (role) => `${role} entfernen`,
   increase: (role) => `${role} hinzufügen`,
   waitingForHost: 'Warte, bis die Spielleitung startet.',
@@ -349,16 +430,63 @@ const de: Dictionary = {
   start: 'Spiel starten',
 
   revealTitle: 'Deine Rolle',
-  revealHint: 'Halte das Handy so, dass niemand mitliest.',
-  tapToReveal: 'Tippen, um deine Rolle zu sehen',
-  tapToHide: 'Tippen zum Verstecken',
+  revealHint:
+    'Jede Person hat jetzt eine geheime Rolle. Halte das Handy so, dass niemand mitliest.',
+  showRole: 'Rolle ansehen',
+  calledAs: (call) => `Nachts hörst du: „${call}“ Dann bist du dran.`,
+  calledAgain: (call) => `Danach bist du manchmal noch allein dran: „${call}“`,
+  notCalled: 'Nachts wirst du nicht aufgerufen und lässt die Augen zu.',
   teamLine: (team) => `Team: ${team}`,
   packHeading: 'Dein Rudel',
   traitorWolvesHeading: 'Die Werwölfe',
   siblingsHeading: { sisters: 'Deine Schwester', brothers: 'Deine Brüder' },
   ready: 'Bereit',
-  waitingForOthers: 'Warte auf die anderen',
-  waitingFor: (names) => `Warte auf ${names}`,
+  waitingForOthers: 'Warte auf die anderen.',
+  waitingFor: (names) => `Warte auf ${names}.`,
+
+  and: ' und ',
+  village: 'Das Dorf',
+  narrator: 'Erzähler',
+  menu: 'Menü',
+  deadSeeRoles: 'Tote sehen alle Rollen',
+  deadSeeRolesHint: 'Das klappt nur, wenn die Toten nichts verraten.',
+  calm: 'Ruhiges Bild',
+  calmHint: 'Das Dorf bewegt sich nicht. Das spart auch Akku.',
+  narrationHint: 'Dieses Handy ruft nachts laut auf, wer dran ist.',
+  fullscreenOn: 'Vollbild',
+  fullscreenOff: 'Vollbild beenden',
+  showList: 'Liste zeigen',
+  showVillage: 'Bild zeigen',
+  hasVoted: 'hat abgestimmt',
+  notSelectable: 'nicht wählbar',
+  tapPerson: 'Tippe eine Person an',
+  tapTwo: 'Tippe zwei Personen an',
+  tapOneMore: 'Tippe noch eine Person an',
+  choose: (names) => `${names} wählen`,
+  skipScene: 'Überspringen',
+  rosterButton: 'Wer ist wer?',
+  amITurn: 'Bin ich dran?',
+  notYourTurn: 'Du bist gerade nicht dran. Augen wieder zu.',
+  eyesClosed: 'Augen zu',
+  readyHint: 'Merk dir deine Rolle. Tippe auf Bereit, wenn du sie kennst.',
+  showRoleAgain: 'Rolle nochmal ansehen',
+  hideRole: 'Rolle verstecken',
+  wolfChose: (wolf, target) => `${wolf} hat ${target} gewählt.`,
+  witchHealQuestion: 'Willst du heilen? Der Heiltrank reicht nur einmal im Spiel.',
+  witchHealPass: 'Nicht heilen',
+  witchHealing: (name) => `Du heilst ${name}.`,
+  witchNotHealing: 'Du heilst niemanden.',
+  witchPoisonQuestion: 'Willst du jemanden vergiften? Der Gifttrank reicht nur einmal im Spiel.',
+  witchPoison: (name) => `${name} vergiften`,
+  witchPoisonPass: 'Nicht vergiften',
+  dayLabel: (round) => `Tag ${round}`,
+  hasDied: (names, count) => `${names} ${count === 1 ? 'ist' : 'sind'} gestorben.`,
+  wasRole: (role) => `Rolle: ${role}.`,
+  nameWasRole: (name, role) => `${name} war ${role}.`,
+  voteFor: (name) => `Für ${name} stimmen`,
+  castAbstain: 'Enthaltung abgeben',
+  votesCounted: 'Die Stimmen sind gezählt.',
+  whoVoted: 'Wer für wen?',
 
   myRole: 'Meine Rolle',
   close: 'Schließen',
@@ -395,8 +523,13 @@ const de: Dictionary = {
   priestSpent: 'Dein Segen ist verbraucht.',
   infectLeft: 'Du kannst einmal im Spiel infizieren.',
   infectUsed: 'Du hast schon infiziert.',
-  judgeLeft: 'Du kannst einmal nach einem Ergebnis eine zweite Abstimmung starten.',
+  judgeLeft:
+    'Du kannst einmal nach einem Ergebnis eine zweite Abstimmung starten. Den Knopf findest du dann hier unter Meine Rolle.',
   judgeUsed: 'Du hast die zweite Abstimmung schon gestartet.',
+  judgeMayAct:
+    'Gibt es noch eine zweite Abstimmung? Der Stotternde Richter kann sie jetzt unter Meine Rolle starten.',
+  elderLeft: 'Den ersten Angriff der Werwölfe überlebst du noch.',
+  elderUsed: 'Die Werwölfe haben dich schon einmal angegriffen. Beim nächsten Mal stirbst du.',
   charmedSelf: 'Der Rattenfänger hat dich verzaubert.',
   charmedHeading: 'Verzaubert',
   charmedNone: 'Noch niemand ist verzaubert.',
@@ -405,10 +538,16 @@ const de: Dictionary = {
   beholderNoSeer: 'In diesem Spiel gibt es keine Seherin.',
 
   nightTitle: 'Nacht',
-  nightText: 'Augen zu. Dein Handy weckt dich, wenn du dran bist.',
+  nightText: (host) =>
+    `Augen zu und Handy anlassen. Das Handy von ${host} ruft laut die Rollen auf. Hörst du deine, tippe unten.`,
+  nightTextHost:
+    'Augen zu und Handy anlassen. Dein Handy ruft laut die Rollen auf. Hörst du deine, tippe unten.',
+  yourTurn: 'Du bist dran.',
+  timeLeft: (seconds) => `Noch ${seconds} ${seconds === 1 ? 'Sekunde' : 'Sekunden'}`,
   youAreOut: 'Du bist raus. Schau zu, aber verrate nichts.',
+  youSeeAllRoles: 'Du bist raus. Unter „Wer ist wer?“ siehst du alle Rollen. Verrate nichts.',
   skipText: 'Jemand braucht sehr lange.',
-  skipButton: 'Zug überspringen',
+  skipButton: 'Ohne die Person weiter',
 
   cupidTitle: 'Amor',
   cupidText: 'Wähle zwei Personen, die sich verlieben. Du darfst dich selbst wählen.',
@@ -433,7 +572,11 @@ const de: Dictionary = {
   detectiveTitle: 'Detektiv',
   detectiveText: 'Wähle zwei Personen. Du erfährst, ob sie im selben Team sind.',
   wolvesTitle: 'Werwölfe',
+  newInPack: (names) => `Neu im Rudel: ${names}.`,
   wolvesText: 'Einigt euch auf ein Opfer. Alle müssen dieselbe Person wählen.',
+  wolvesAlone: 'Wähle dein Opfer.',
+  wolvesPicked: (name, waitingFor) => `Du hast ${name} gewählt. Warte auf ${waitingFor}.`,
+  wolvesDisagree: 'Ihr seid euch noch nicht einig. Wählt dieselbe Person.',
   wolvesTwoKills:
     'Das Wolfsjunge ist tot. Heute Nacht reißt ihr zwei Opfer, eins nach dem anderen.',
   wolvesSecond: (name) => `Erstes Opfer: ${name}. Einigt euch jetzt auf das zweite.`,
@@ -442,6 +585,7 @@ const de: Dictionary = {
   infectText:
     'Willst du das Opfer infizieren, statt es zu töten? Es überlebt und wird heimlich zum Werwolf. Das geht nur einmal im Spiel.',
   infectPass: 'Nicht infizieren',
+  infect: (name) => `${name} infizieren`,
   bigBadWolfTitle: 'Großer böser Wolf',
   bigBadWolfText: 'Wähle allein ein zweites Opfer.',
   whiteWolfTitle: 'Weißer Werwolf',
@@ -452,12 +596,7 @@ const de: Dictionary = {
   witchTitle: 'Hexe',
   witchVictims: (names) => `Die Werwölfe haben ${names} angegriffen.`,
   witchNoVictim: 'Heute Nacht wurde niemand angegriffen.',
-  witchHealHeading: 'Heiltrank',
-  witchHealHint: 'Tippe ein Opfer an, um es zu retten, oder lass es.',
   witchHeal: (name) => `${name} retten`,
-  witchPoisonHeading: 'Gift',
-  witchPoisonHint: 'Tippe jemanden an, um ihn zu vergiften, oder lass es.',
-  witchDone: 'Fertig',
   grandmaTitle: 'Grummelige Oma',
   grandmaText: 'Wer darf morgen nicht abstimmen?',
   grandmaLastNote: (name) => `${name} hast du letzte Nacht gewählt.`,
@@ -468,8 +607,7 @@ const de: Dictionary = {
       : 'Wen verzauberst du heute Nacht?',
   hunterTitle: 'Jäger',
   hunterText: 'Du bist gestorben. Wen nimmst du mit?',
-  shoot: 'Schießen',
-  confirm: 'Bestätigen',
+  shoot: (name) => `Auf ${name} schießen`,
   seerResultTitle: 'Deine Vision',
   seerResultText: (name) => `${name} ist`,
   foxResultTitle: 'Deine Spürnase',
@@ -481,7 +619,11 @@ const de: Dictionary = {
   understood: 'Verstanden',
 
   dayTitle: 'Tag',
-  morningHeading: 'Heute Nacht',
+  diedHeading: 'Heute Nacht gestorben:',
+  quietNight: 'In kleinen Runden reißen die Werwölfe in der ersten Nacht noch niemanden.',
+  secretText: 'Schaut alle kurz heimlich nach, ob sich eure Rolle geändert hat.',
+  secretButton: 'Heimlich nachsehen',
+  secretNothing: 'An deiner Rolle hat sich nichts geändert.',
   noDeaths: 'Heute Nacht ist niemand gestorben.',
   causes: {
     love: 'starb vor Kummer',
@@ -499,24 +641,27 @@ const de: Dictionary = {
   deadHeading: 'Tot',
   cannotVoteNote: 'darf nicht abstimmen',
   startVote: 'Abstimmung starten',
+  hostStartsVote: (host) => `Wenn ihr genug geredet habt, startet ${host} die Abstimmung.`,
+  away: 'gerade nicht da',
 
   voteTitle: 'Abstimmung',
-  secondVoteTitle: 'Zweite Abstimmung',
+  secondVoteTitle: '2. Abstimmung',
   voteText: 'Wer soll das Dorf verlassen?',
   secondVoteText: 'Es wird gleich noch einmal abgestimmt. Wer soll das Dorf verlassen?',
   voteDouble: 'Deine Stimme zählt doppelt.',
   abstain: 'Enthalten',
-  castVote: 'Abstimmen',
-  yourVote: (name) => `Deine Stimme: ${name}`,
+  yourVote: (name) => `Deine Stimme: ${name}.`,
   youAbstained: 'Du hast dich enthalten.',
   cannotVote: 'Du darfst nicht abstimmen.',
-  votedHeading: 'Abgestimmt',
-  waitingHeading: 'Noch offen',
+  votedCount: (voted, total) => `${voted} von ${total} haben abgestimmt.`,
+  changeVoteHint: 'Du kannst noch wechseln, bis alle abgestimmt haben.',
   endVote: 'Abstimmung beenden',
 
   resultTitle: 'Ergebnis',
-  secondResultTitle: 'Zweites Ergebnis',
+  secondResultTitle: '2. Ergebnis',
   votesCount: (count) => `${count} ${count === 1 ? 'Stimme' : 'Stimmen'}`,
+  votedBy: (names) => `von ${names}`,
+  abstainedBy: (names) => `Enthalten: ${names}`,
   abstainedCount: (count) => `${count} ${count === 1 ? 'Enthaltung' : 'Enthaltungen'}`,
   eliminated: (name) => `${name} muss gehen.`,
   scapegoatDied: (name) => `Gleichstand. Der Sündenbock ${name} muss gehen.`,
@@ -524,10 +669,11 @@ const de: Dictionary = {
   noVotes: 'Keine Stimmen. Niemand muss gehen.',
   idiotRevealed: (name) =>
     `${name} ist der Dorftrottel. Er bleibt im Spiel, darf aber nicht mehr abstimmen.`,
-  alsoDied: 'Außerdem gestorben',
+  alsoDied: 'Außerdem gestorben:',
   judgeButton: 'Zweite Abstimmung starten',
   judgeHint: 'Nur du siehst diesen Knopf. Niemand erfährt, wer die zweite Abstimmung startet.',
   continueToNight: 'Weiter zur Nacht',
+  hostContinues: (host) => `Gleich startet ${host} die Nacht.`,
 
   winTitles: {
     village: 'Das Dorf gewinnt',
@@ -550,16 +696,21 @@ const de: Dictionary = {
     none: 'Am Ende hat niemand überlebt.',
   },
   everyoneHeading: 'Alle Rollen',
+  youWon: 'Du hast gewonnen.',
+  youLost: 'Du hast verloren.',
+  lastDeaths: 'Zuletzt gestorben',
   won: 'gewonnen',
   dead: 'tot',
   dealtAs: (role) => `ausgeteilt als ${role}`,
   lovers: (a, b) => `Verliebt: ${a} und ${b}`,
-  playAgain: 'Nochmal spielen',
-  waitingForNewRound: 'Die Spielleitung kann eine neue Runde starten.',
+  playAgain: 'Gleich nochmal spielen',
+  toLobby: 'Leute oder Rollen ändern',
+  waitingForNewRound: (host) => `${host} kann eine neue Runde starten.`,
 
   quit: 'Beenden',
   quitTitle: 'Spiel verlassen?',
-  quitDescription: 'Über den Link kannst du mit deinem Namen wieder einsteigen.',
+  quitDescription:
+    'Das Spiel geht ohne dich weiter. Über den Link kannst du mit deinem Namen wieder einsteigen.',
   keepPlaying: 'Weiterspielen',
 
   narration: 'Sprachausgabe',
@@ -922,12 +1073,13 @@ const de: Dictionary = {
   },
   errors: {
     INVALID_CODE: 'Der Code besteht aus 4 Buchstaben.',
-    GAME_NOT_FOUND: 'Dieses Spiel gibt es nicht.',
+    GAME_NOT_FOUND: 'Dieses Spiel gibt es nicht. Prüfe den Code.',
     NOT_JOINED: 'Du bist nicht in diesem Spiel.',
+    BUSY: 'Gerade ist zu viel los. Versuch es in ein paar Minuten noch einmal.',
     SERVER_ERROR: 'Etwas ist schiefgelaufen. Versuch es nochmal.',
     NETWORK: 'Keine Verbindung. Versuch es nochmal.',
     INVALID_NAME: 'Gib einen Namen mit höchstens 20 Zeichen ein.',
-    NAME_TAKEN: 'Der Name ist schon vergeben.',
+    NAME_TAKEN: 'Der Name ist schon vergeben. Nimm einen anderen.',
     GAME_FULL: 'Das Spiel ist voll.',
     GAME_STARTED: 'Das Spiel läuft schon. Nur wer schon dabei war, kann wieder einsteigen.',
     NOT_HOST: 'Das darf nur die Spielleitung.',
@@ -947,7 +1099,7 @@ const de: Dictionary = {
     NO_VICTIM: 'Es gibt niemanden zu retten.',
     CANNOT_VOTE: 'Du darfst nicht abstimmen.',
     HUNTER_PENDING: 'Der Jäger muss erst schießen.',
-    TOO_EARLY: 'Überspringen geht erst nach einer Minute.',
+    TOO_EARLY: 'Überspringen geht erst nach einer halben Minute.',
     NOTHING_TO_SKIP: 'Es gibt nichts zu überspringen.',
     NOT_PLAYING: 'Das Spiel läuft nicht.',
   },
@@ -960,30 +1112,29 @@ const en: Dictionary = {
   rules: 'Rules',
   rulesTitle: 'Rules',
   rulesList: [
-    'One person creates the game, everyone else joins with the code. You need at least 3 people, it gets really good from 8.',
+    'One person creates the game, everyone else joins with the code. You need at least 3 people, it gets really good from 6. With only three or four of you, the werewolves kill nobody in the first night.',
     'Everyone secretly gets a role. There is the village, the werewolves, and solo roles that only play for themselves. The werewolves know each other.',
-    'At night everyone closes their eyes. Whoever is up gets woken by their phone and acts silently.',
+    'At night everyone closes their eyes and leaves their phone on. The host’s phone calls out one role after the other. If it is your turn, open your eyes, tap “Is it my turn?”, choose silently and close them again. On the table all phones look the same until someone taps.',
     'In the morning you learn who died and see their role. Depending on the roles you also learn whether the bear growls and who cannot vote today.',
-    'During the day you discuss and vote on who has to leave the village. The mayor’s vote counts double. On a tie nobody leaves, unless there is a scapegoat.',
+    'During the day you discuss and vote on who has to leave the village. Afterwards you see who voted for whom. The mayor’s vote counts double. On a tie nobody leaves, unless there is a scapegoat.',
     'The village wins when no werewolf, no White Werewolf and no Serial Killer is left alive.',
     'The werewolves win once they are at least as many as everyone else and neither the White Werewolf nor the Serial Killer is alive. The Minion wins with them.',
     'Solo roles win alone, as their role describes. Lovers from different sides win together if they are the last two alive.',
     'Some roles change during the game, for example when the Accursed Wolf-Father infects someone. Your phone tells you under My role.',
     'If you are dead, you watch and keep quiet.',
+    'If someone is missing or takes very long, the game moves on by itself after a short while.',
   ],
-  rulesRolesHeading: 'Roles',
   rulesConfirm: 'Got it',
   language: 'Language',
   loading: 'Loading',
   connectionLost: 'No connection. Still trying.',
 
-  createHeading: 'New game',
-  createHint: 'You host the game and play along.',
+  createHint: 'You host the new game and play along.',
   nameLabel: 'Your name',
   namePlaceholder: 'Name',
-  create: 'Create game',
-  joinHeading: 'Join',
-  joinHint: 'Enter the code you were given.',
+  create: 'Create new game',
+  joinHint: 'Or join a game. Whoever created it has the code.',
+  resumeGame: (code) => `Back to game ${code}`,
   codeLabel: 'Code',
   join: 'Join',
 
@@ -998,11 +1149,17 @@ const en: Dictionary = {
   backToStart: 'Back to start',
 
   codeHeading: 'Code',
-  copyLink: 'Copy link',
+  shareLink: 'Share link',
   linkCopied: 'Link copied',
-  shareHint: 'The others join with the code or the link.',
+  shareHint: 'The others join with the link or the code.',
+  soundHint: 'Turn your volume up. At night your phone tells everyone whose turn it is.',
+  soundTest: 'Test the sound',
+  soundOff: 'The narration is off. Without it nobody knows whose turn it is at night.',
+  soundOn: 'Turn narration on',
+  soundBlocked: 'Your browser blocks the sound. Tap here so everyone can hear whose turn it is.',
   playersHeading: (count) => `Players (${count})`,
   you: 'you',
+  youMark: 'You',
   host: 'host',
   offline: 'offline',
   kick: 'Remove',
@@ -1013,7 +1170,7 @@ const en: Dictionary = {
   rolesErrors: {
     TOO_FEW_PLAYERS: 'You need at least 3 players.',
     TOO_MANY_PLAYERS: 'At most 20 players.',
-    ROLE_COUNT_MISMATCH: 'There has to be exactly one role per player.',
+    ROLE_COUNT_MISMATCH: 'There are more roles than people. Take a role out.',
     NO_WOLVES: 'You need at least one Werewolf, Big Bad Wolf, Wolf Cub or Accursed Wolf-Father.',
     TOO_MANY_WOLVES:
       'Werewolves have to be fewer than half the players. The White Werewolf counts, the Minion does not.',
@@ -1021,7 +1178,11 @@ const en: Dictionary = {
     GROUP_SIZE: 'Sisters only come in twos, brothers only in threes.',
     TOO_MANY_SOLOS: 'At most 3 solo roles per game.',
   },
-  resetPreset: 'Use suggestion',
+  resetPreset: 'Back to the suggestion',
+  changeRoles: 'Change roles',
+  closeRoles: 'Done',
+  villagersFill: 'Fill up automatically until everyone has a role.',
+  biggerIsBetter: 'You can start. It is more fun with 6 or more.',
   decrease: (role) => `Remove ${role}`,
   increase: (role) => `Add ${role}`,
   waitingForHost: 'Waiting for the host to start.',
@@ -1029,16 +1190,62 @@ const en: Dictionary = {
   start: 'Start game',
 
   revealTitle: 'Your role',
-  revealHint: 'Hold your phone so nobody can read along.',
-  tapToReveal: 'Tap to see your role',
-  tapToHide: 'Tap to hide',
+  revealHint: 'Everyone has a secret role now. Hold your phone so nobody can read along.',
+  showRole: 'Show my role',
+  calledAs: (call) => `At night you hear: “${call}” Then it is your turn.`,
+  calledAgain: (call) => `After that you sometimes have another turn on your own: “${call}”`,
+  notCalled: 'At night you are not called and keep your eyes closed.',
   teamLine: (team) => `Team: ${team}`,
   packHeading: 'Your pack',
   traitorWolvesHeading: 'The werewolves',
   siblingsHeading: { sisters: 'Your sister', brothers: 'Your brothers' },
   ready: 'Ready',
-  waitingForOthers: 'Waiting for the others',
-  waitingFor: (names) => `Waiting for ${names}`,
+  waitingForOthers: 'Waiting for the others.',
+  waitingFor: (names) => `Waiting for ${names}.`,
+
+  and: ' and ',
+  village: 'The village',
+  narrator: 'Narrator',
+  menu: 'Menu',
+  deadSeeRoles: 'The dead see all roles',
+  deadSeeRolesHint: 'This only works if the dead keep quiet.',
+  calm: 'Calm picture',
+  calmHint: 'The village does not move. This also saves battery.',
+  narrationHint: 'At night this phone calls out whose turn it is.',
+  fullscreenOn: 'Full screen',
+  fullscreenOff: 'Exit full screen',
+  showList: 'Show list',
+  showVillage: 'Show picture',
+  hasVoted: 'has voted',
+  notSelectable: 'cannot be chosen',
+  tapPerson: 'Tap a person',
+  tapTwo: 'Tap two people',
+  tapOneMore: 'Tap one more person',
+  choose: (names) => `Choose ${names}`,
+  skipScene: 'Skip',
+  rosterButton: 'Who is who?',
+  amITurn: 'Is it my turn?',
+  notYourTurn: 'It is not your turn right now. Close your eyes again.',
+  eyesClosed: 'Eyes closed',
+  readyHint: 'Remember your role. Tap Ready once you know it.',
+  showRoleAgain: 'Show my role again',
+  hideRole: 'Hide my role',
+  wolfChose: (wolf, target) => `${wolf} chose ${target}.`,
+  witchHealQuestion: 'Do you want to heal? The healing potion works only once per game.',
+  witchHealPass: 'Do not heal',
+  witchHealing: (name) => `You heal ${name}.`,
+  witchNotHealing: 'You heal nobody.',
+  witchPoisonQuestion: 'Do you want to poison someone? The poison works only once per game.',
+  witchPoison: (name) => `Poison ${name}`,
+  witchPoisonPass: 'Do not poison',
+  dayLabel: (round) => `Day ${round}`,
+  hasDied: (names, count) => `${names} ${count === 1 ? 'has' : 'have'} died.`,
+  wasRole: (role) => `Role: ${role}.`,
+  nameWasRole: (name, role) => `${name}’s role was ${role}.`,
+  voteFor: (name) => `Vote for ${name}`,
+  castAbstain: 'Abstain from voting',
+  votesCounted: 'The votes are counted.',
+  whoVoted: 'Who voted how?',
 
   myRole: 'My role',
   close: 'Close',
@@ -1071,8 +1278,12 @@ const en: Dictionary = {
   priestSpent: 'Your blessing is used up.',
   infectLeft: 'You can infect once per game.',
   infectUsed: 'You already infected someone.',
-  judgeLeft: 'Once per game, after a vote result, you can start a second vote.',
+  judgeLeft:
+    'Once per game, after a vote result, you can start a second vote. You find the button here under My role.',
   judgeUsed: 'You already started the second vote.',
+  judgeMayAct: 'Will there be a second vote? The Stuttering Judge can start it now under My role.',
+  elderLeft: 'You will still survive the first werewolf attack.',
+  elderUsed: 'The werewolves have already attacked you once. Next time you die.',
   charmedSelf: 'The Piper has charmed you.',
   charmedHeading: 'Charmed',
   charmedNone: 'Nobody is charmed yet.',
@@ -1081,10 +1292,16 @@ const en: Dictionary = {
   beholderNoSeer: 'There is no seer in this game.',
 
   nightTitle: 'Night',
-  nightText: 'Close your eyes. Your phone wakes you when it is your turn.',
+  nightText: (host) =>
+    `Close your eyes and leave your phone on. ${host}’s phone calls out the roles. When you hear yours, tap below.`,
+  nightTextHost:
+    'Close your eyes and leave your phone on. Your phone calls out the roles. When you hear yours, tap below.',
+  yourTurn: 'It is your turn.',
+  timeLeft: (seconds) => `${seconds} ${seconds === 1 ? 'second' : 'seconds'} left`,
   youAreOut: 'You are out. Watch, but do not give anything away.',
+  youSeeAllRoles: 'You are out. “Who is who?” shows you all roles. Do not give anything away.',
   skipText: 'Someone is taking very long.',
-  skipButton: 'Skip turn',
+  skipButton: 'Go on without them',
 
   cupidTitle: 'Cupid',
   cupidText: 'Pick two people who fall in love. You may pick yourself.',
@@ -1108,7 +1325,11 @@ const en: Dictionary = {
   detectiveTitle: 'Detective',
   detectiveText: 'Pick two people. You learn whether they are on the same team.',
   wolvesTitle: 'Werewolves',
+  newInPack: (names) => `New in the pack: ${names}.`,
   wolvesText: 'Agree on a victim. Everyone has to pick the same person.',
+  wolvesAlone: 'Pick your victim.',
+  wolvesPicked: (name, waitingFor) => `You picked ${name}. Waiting for ${waitingFor}.`,
+  wolvesDisagree: 'You do not agree yet. Pick the same person.',
   wolvesTwoKills: 'The Wolf Cub is dead. Tonight you take two victims, one after the other.',
   wolvesSecond: (name) => `First victim: ${name}. Now agree on the second.`,
   pickedBy: (names) => `Picked by ${names}`,
@@ -1116,6 +1337,7 @@ const en: Dictionary = {
   infectText:
     'Do you want to infect the victim instead of killing them? They survive and secretly become a werewolf. You can do this once per game.',
   infectPass: 'Do not infect',
+  infect: (name) => `Infect ${name}`,
   bigBadWolfTitle: 'Big Bad Wolf',
   bigBadWolfText: 'Pick a second victim on your own.',
   whiteWolfTitle: 'White Werewolf',
@@ -1126,12 +1348,7 @@ const en: Dictionary = {
   witchTitle: 'Witch',
   witchVictims: (names) => `The werewolves attacked ${names}.`,
   witchNoVictim: 'Nobody was attacked tonight.',
-  witchHealHeading: 'Healing potion',
-  witchHealHint: 'Tap a victim to save them, or leave it.',
   witchHeal: (name) => `Save ${name}`,
-  witchPoisonHeading: 'Poison',
-  witchPoisonHint: 'Tap someone to poison them, or leave it.',
-  witchDone: 'Done',
   grandmaTitle: 'Grumpy Grandma',
   grandmaText: 'Who is not allowed to vote tomorrow?',
   grandmaLastNote: (name) => `You picked ${name} last night.`,
@@ -1142,10 +1359,9 @@ const en: Dictionary = {
       : 'Who do you charm tonight?',
   hunterTitle: 'Hunter',
   hunterText: 'You died. Who do you take with you?',
-  shoot: 'Shoot',
-  confirm: 'Confirm',
+  shoot: (name) => `Shoot ${name}`,
   seerResultTitle: 'Your vision',
-  seerResultText: (name) => `${name} is`,
+  seerResultText: (name) => `${name}’s role is`,
   foxResultTitle: 'Your nose',
   foxQuestion: (name) => `Is there a werewolf at ${name} or next to them?`,
   detectiveResultTitle: 'Your investigation',
@@ -1155,7 +1371,11 @@ const en: Dictionary = {
   understood: 'Got it',
 
   dayTitle: 'Day',
-  morningHeading: 'Last night',
+  diedHeading: 'Died last night:',
+  quietNight: 'In small groups the werewolves do not kill anyone in the first night.',
+  secretText: 'Everyone, take a secret look whether your role has changed.',
+  secretButton: 'Take a secret look',
+  secretNothing: 'Your role has not changed.',
   noDeaths: 'Nobody died last night.',
   causes: {
     love: 'died of grief',
@@ -1173,6 +1393,8 @@ const en: Dictionary = {
   deadHeading: 'Dead',
   cannotVoteNote: 'cannot vote',
   startVote: 'Start vote',
+  hostStartsVote: (host) => `When you have talked enough, ${host} starts the vote.`,
+  away: 'away right now',
 
   voteTitle: 'Vote',
   secondVoteTitle: 'Second vote',
@@ -1180,17 +1402,18 @@ const en: Dictionary = {
   secondVoteText: 'There is another vote right away. Who should leave the village?',
   voteDouble: 'Your vote counts double.',
   abstain: 'Abstain',
-  castVote: 'Vote',
-  yourVote: (name) => `Your vote: ${name}`,
+  yourVote: (name) => `Your vote: ${name}.`,
   youAbstained: 'You abstained.',
   cannotVote: 'You cannot vote.',
-  votedHeading: 'Voted',
-  waitingHeading: 'Waiting',
+  votedCount: (voted, total) => `${voted} of ${total} have voted.`,
+  changeVoteHint: 'You can still switch until everyone has voted.',
   endVote: 'End vote',
 
   resultTitle: 'Result',
   secondResultTitle: 'Second result',
   votesCount: (count) => `${count} ${count === 1 ? 'vote' : 'votes'}`,
+  votedBy: (names) => `from ${names}`,
+  abstainedBy: (names) => `Abstained: ${names}`,
   abstainedCount: (count) => `${count} ${count === 1 ? 'abstention' : 'abstentions'}`,
   eliminated: (name) => `${name} has to leave.`,
   scapegoatDied: (name) => `A tie. The scapegoat ${name} has to leave.`,
@@ -1202,6 +1425,7 @@ const en: Dictionary = {
   judgeButton: 'Start a second vote',
   judgeHint: 'Only you see this button. Nobody learns who starts the second vote.',
   continueToNight: 'Continue to night',
+  hostContinues: (host) => `${host} starts the night in a moment.`,
 
   winTitles: {
     village: 'The village wins',
@@ -1224,16 +1448,20 @@ const en: Dictionary = {
     none: 'In the end nobody survived.',
   },
   everyoneHeading: 'All roles',
+  youWon: 'You won.',
+  youLost: 'You lost.',
+  lastDeaths: 'Last to die',
   won: 'won',
   dead: 'dead',
   dealtAs: (role) => `dealt as ${role}`,
   lovers: (a, b) => `In love: ${a} and ${b}`,
-  playAgain: 'Play again',
-  waitingForNewRound: 'The host can start a new round.',
+  playAgain: 'Play again right away',
+  toLobby: 'Change people or roles',
+  waitingForNewRound: (host) => `${host} can start a new round.`,
 
   quit: 'Quit',
   quitTitle: 'Leave the game?',
-  quitDescription: 'You can rejoin with your name using the link.',
+  quitDescription: 'The game goes on without you. You can rejoin with your name using the link.',
   keepPlaying: 'Keep playing',
 
   narration: 'Narration',
@@ -1597,12 +1825,13 @@ const en: Dictionary = {
   },
   errors: {
     INVALID_CODE: 'The code is 4 letters.',
-    GAME_NOT_FOUND: 'This game does not exist.',
+    GAME_NOT_FOUND: 'This game does not exist. Check the code.',
     NOT_JOINED: 'You are not in this game.',
+    BUSY: 'Too much is going on right now. Try again in a few minutes.',
     SERVER_ERROR: 'Something went wrong. Try again.',
     NETWORK: 'No connection. Try again.',
     INVALID_NAME: 'Enter a name with at most 20 characters.',
-    NAME_TAKEN: 'That name is taken.',
+    NAME_TAKEN: 'That name is taken. Pick another one.',
     GAME_FULL: 'This game is full.',
     GAME_STARTED: 'This game is already running. Only people who were in it can rejoin.',
     NOT_HOST: 'Only the host can do that.',
@@ -1622,7 +1851,7 @@ const en: Dictionary = {
     NO_VICTIM: 'There is nobody to save.',
     CANNOT_VOTE: 'You cannot vote.',
     HUNTER_PENDING: 'The hunter has to shoot first.',
-    TOO_EARLY: 'Skipping is possible after one minute.',
+    TOO_EARLY: 'Skipping is possible after half a minute.',
     NOTHING_TO_SKIP: 'There is nothing to skip.',
     NOT_PLAYING: 'The game is not running.',
   },

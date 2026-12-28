@@ -189,7 +189,7 @@ export function RoundPhase() {
           type="button"
           aria-label={tapLabel}
           onClick={guarded(boom ? nextPrompt : lightFuse)}
-          className="absolute inset-0 z-10 block h-full w-full cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
+          className="absolute inset-0 z-10 block h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
         />
       )}
 

@@ -137,7 +137,7 @@ export function PlayersPhase() {
                       type="button"
                       onClick={() => removePlayer(index)}
                       aria-label={t.removePlayer(player)}
-                      className="-mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white/60 outline-none transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none"
+                      className="-mr-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-white/60 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none"
                     >
                       <X size={20} aria-hidden />
                     </button>

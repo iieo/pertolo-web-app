@@ -1,0 +1,181 @@
+import { q, type Question } from './question';
+
+export const stage: readonly Question[] = [
+  q('Wie viele Tasten hat ein übliches Klavier?', 'How many keys does a standard piano have?', [
+    '88',
+    '66',
+    '76',
+    '96',
+  ]),
+  q('Aus welcher Stadt kamen die Beatles?', 'Which city did the Beatles come from?', [
+    'Liverpool',
+    'London',
+    'Manchester',
+    'Birmingham',
+  ]),
+  q(
+    'Welcher Komponist war taub, als seine neunte Sinfonie uraufgeführt wurde?',
+    'Which composer was deaf when his Ninth Symphony was first performed?',
+    ['Ludwig van Beethoven', 'Joseph Haydn', 'Franz Schubert', 'Johannes Brahms'],
+  ),
+  q(
+    'Wer komponierte „Die Zauberflöte“?',
+    'Who composed “The Magic Flute”?',
+    ['Wolfgang Amadeus Mozart', 'Richard Wagner', 'Giuseppe Verdi', 'Georg Friedrich Händel'],
+    ['Wolfgang Amadeus Mozart', 'Richard Wagner', 'Giuseppe Verdi', 'George Frideric Handel'],
+  ),
+  q('Wie viele Saiten hat eine Geige?', 'How many strings does a violin have?', [
+    '4',
+    '5',
+    '6',
+    '3',
+  ]),
+  q(
+    'Mit welchem Lied gewann ABBA 1974 den Eurovision Song Contest?',
+    'With which song did ABBA win the Eurovision Song Contest in 1974?',
+    ['Waterloo', 'Dancing Queen', 'Mamma Mia', 'Fernando'],
+  ),
+  q(
+    'Welcher Clownfisch wird in einem Film von Pixar gesucht?',
+    'Which clownfish is searched for in a Pixar film?',
+    ['Nemo', 'Dorie', 'Marlin', 'Arielle'],
+    ['Nemo', 'Dory', 'Marlin', 'Ariel'],
+  ),
+  q('Welcher Sänger wurde „King of Pop“ genannt?', 'Which singer was called the “King of Pop”?', [
+    'Michael Jackson',
+    'Elvis Presley',
+    'Prince',
+    'David Bowie',
+  ]),
+  q('Wer sang „Bohemian Rhapsody“?', 'Who recorded “Bohemian Rhapsody”?', [
+    'Queen',
+    'The Who',
+    'Genesis',
+    'Pink Floyd',
+  ]),
+  q(
+    'Welches Instrument spielte Louis Armstrong?',
+    'Which instrument did Louis Armstrong play?',
+    ['Trompete', 'Klavier', 'Saxofon', 'Posaune'],
+    ['Trumpet', 'Piano', 'Saxophone', 'Trombone'],
+  ),
+  q('Wie heißt Luke Skywalkers Vater?', 'Who is Luke Skywalker’s father?', [
+    'Darth Vader',
+    'Obi-Wan Kenobi',
+    'Han Solo',
+    'Boba Fett',
+  ]),
+  q('Wer führte Regie bei „Der weiße Hai“?', 'Who directed “Jaws”?', [
+    'Steven Spielberg',
+    'George Lucas',
+    'Stanley Kubrick',
+    'Alfred Hitchcock',
+  ]),
+  q(
+    'Welcher Tanz stammt aus Buenos Aires?',
+    'Which dance comes from Buenos Aires?',
+    ['Tango', 'Samba', 'Flamenco', 'Walzer'],
+    ['Tango', 'Samba', 'Flamenco', 'Waltz'],
+  ),
+  q(
+    'Welche Familie wohnt in Springfield und hat gelbe Haut?',
+    'Which family lives in Springfield and has yellow skin?',
+    ['Die Simpsons', 'Die Griffins', 'Die Flintstones', 'Die Jetsons'],
+    ['The Simpsons', 'The Griffins', 'The Flintstones', 'The Jetsons'],
+  ),
+  q(
+    'Wer schrieb das Ballett „Schwanensee“?',
+    'Who composed the ballet “Swan Lake”?',
+    ['Tschaikowski', 'Strawinsky', 'Prokofjew', 'Rachmaninow'],
+    ['Tchaikovsky', 'Stravinsky', 'Prokofiev', 'Rachmaninoff'],
+  ),
+  q(
+    'Zu welcher Instrumentengruppe gehört die Pauke?',
+    'Which group of instruments do timpani belong to?',
+    ['Schlaginstrumente', 'Streicher', 'Holzbläser', 'Blechbläser'],
+    ['Percussion', 'Strings', 'Woodwind', 'Brass'],
+  ),
+  q(
+    'In welchem Film verlieben sich Jack und Rose auf einem Schiff, das später untergeht?',
+    'In which film do Jack and Rose fall in love on a doomed ship?',
+    ['Titanic', 'Poseidon', 'Casablanca', 'Pearl Harbor'],
+  ),
+  q('Welche Nummer hat der Agent James Bond?', 'What is James Bond’s agent number?', [
+    '007',
+    '001',
+    '009',
+    '700',
+  ]),
+  q(
+    'Welcher Komponist schrieb „Die vier Jahreszeiten“?',
+    'Which composer wrote “The Four Seasons”?',
+    ['Antonio Vivaldi', 'Johann Sebastian Bach', 'Niccolò Paganini', 'Gioachino Rossini'],
+  ),
+  q(
+    'Wie heißt die Königin mit den Eiskräften in Disneys „Die Eiskönigin“?',
+    'What is the queen with ice powers in Disney’s “Frozen” called?',
+    ['Elsa', 'Anna', 'Belle', 'Aurora'],
+  ),
+  q(
+    'Welcher Stummfilmstar trug Melone, Stock und kleinen Schnurrbart?',
+    'Which silent film star wore a bowler hat, a cane and a small moustache?',
+    ['Charlie Chaplin', 'Buster Keaton', 'Harold Lloyd', 'Stan Laurel'],
+  ),
+  q('Wie heißt der Cowboy in „Toy Story“?', 'What is the cowboy in “Toy Story” called?', [
+    'Woody',
+    'Buzz',
+    'Rex',
+    'Andy',
+  ]),
+  q(
+    'Was bedeutet das Wort „piano“ in Noten?',
+    'What does “piano” mean in sheet music?',
+    ['Leise', 'Laut', 'Schnell', 'Langsam'],
+    ['Soft', 'Loud', 'Fast', 'Slow'],
+  ),
+  q(
+    'Aus welchem Land kommt die Musik Reggae?',
+    'Which country does reggae come from?',
+    ['Jamaika', 'Kuba', 'Brasilien', 'Haiti'],
+    ['Jamaica', 'Cuba', 'Brazil', 'Haiti'],
+  ),
+  q(
+    'Welcher Regisseur drehte „Psycho“ und „Die Vögel“?',
+    'Which director made “Psycho” and “The Birds”?',
+    ['Alfred Hitchcock', 'Billy Wilder', 'Orson Welles', 'Fritz Lang'],
+  ),
+  q('Wie viele Saiten hat eine übliche Gitarre?', 'How many strings does a standard guitar have?', [
+    '6',
+    '4',
+    '5',
+    '8',
+  ]),
+  q(
+    'In welcher Stadt steht die berühmte Oper „La Scala“?',
+    'In which city is the famous opera house La Scala?',
+    ['Mailand', 'Rom', 'Venedig', 'Neapel'],
+    ['Milan', 'Rome', 'Venice', 'Naples'],
+  ),
+  q(
+    'Wer leitet die Schule Hogwarts, als Harry Potter dort ankommt?',
+    'Who is in charge of Hogwarts when Harry Potter arrives there?',
+    ['Dumbledore', 'Snape', 'Hagrid', 'Voldemort'],
+  ),
+  q(
+    'Welche dieser Stimmlagen ist die höchste?',
+    'Which of these singing voices is the highest?',
+    ['Sopran', 'Alt', 'Tenor', 'Bass'],
+    ['Soprano', 'Alto', 'Tenor', 'Bass'],
+  ),
+  q(
+    'In welcher Filmreihe werden Dinosaurier aus DNA in Bernstein geklont?',
+    'In which film series are dinosaurs cloned from DNA found in amber?',
+    ['Jurassic Park', 'King Kong', 'Godzilla', 'Ice Age'],
+  ),
+  q('Von wem ist das Musical „Cats“?', 'Who composed the musical “Cats”?', [
+    'Andrew Lloyd Webber',
+    'Leonard Bernstein',
+    'Stephen Sondheim',
+    'George Gershwin',
+  ]),
+];

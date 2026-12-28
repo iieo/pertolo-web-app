@@ -100,6 +100,16 @@ test.describe('Fixture-Kontrolle', () => {
       marker: TENANT_A.murderi.orders[1].killer,
     },
     {
+      persona: 'duHostA',
+      path: `/duels/room/${TENANT_A.duel.code}/state`,
+      marker: TENANT_A.duel.seats[1].name,
+    },
+    {
+      persona: 'duHostB',
+      path: `/duels/room/${TENANT_B.duel.code}/state`,
+      marker: TENANT_B.duel.seats[1].name,
+    },
+    {
       persona: 'betB',
       path: `/bet/${TENANT_B.bet.privateBetId}`,
       marker: TENANT_B.bet.privateBetTitle,

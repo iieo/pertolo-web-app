@@ -151,7 +151,7 @@ export function CreateBetForm() {
                 type="button"
                 onClick={() => removeOption(index)}
                 aria-label={`Option ${index + 1} entfernen`}
-                className="flex size-14 shrink-0 items-center justify-center rounded-xl text-white/60 transition-colors duration-150 outline-none hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none"
+                className="flex size-14 shrink-0 items-center justify-center rounded-xl text-white/60 transition-colors duration-150 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none"
               >
                 <X size={20} aria-hidden />
               </button>
@@ -181,7 +181,7 @@ export function CreateBetForm() {
                   setSelectedUsers([]);
                 }}
                 className={cn(
-                  'flex min-h-14 flex-col gap-1 rounded-xl border p-4 text-left transition-colors duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none',
+                  'flex min-h-14 flex-col gap-1 rounded-xl border p-4 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none',
                   selected
                     ? 'border-[#52B788] bg-[#52B788] text-black'
                     : 'border-white/20 text-white hover:bg-white/10',

@@ -2,9 +2,13 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { ONLINE_ENABLED } from '@/duels/online';
+
 type SaveStatus = 'saving' | 'ready' | 'incomplete';
 
-const ONLINE_ONLY = 'Murderi, Bet and Werewolf';
+const ONLINE_ONLY = ONLINE_ENABLED
+  ? 'Murderi, Bet, Werewolf and games on two phones'
+  : 'Murderi, Bet and Werewolf';
 
 let saveStatus: SaveStatus | null = null;
 const listeners = new Set<() => void>();
@@ -42,14 +46,21 @@ export function OfflineSupport() {
     const worker = navigator.serviceWorker;
     worker.addEventListener('message', onWorkerMessage);
     worker.startMessages();
+    const save = () =>
+      worker.ready.then((registration) =>
+        registration.active?.postMessage({ type: 'save', build: process.env.NEXT_PUBLIC_BUILD }),
+      );
+    // After an update the first message still went to the old worker, which only knows the old list.
+    // On a first visit both reach the same worker, it joins them into one save.
+    worker.addEventListener('controllerchange', save);
     worker
       .register('/sw.js', { updateViaCache: 'none' })
-      .then(() => worker.ready)
-      .then((registration) =>
-        registration.active?.postMessage({ type: 'save', build: process.env.NEXT_PUBLIC_BUILD }),
-      )
+      .then(save)
       .catch((error: unknown) => console.error('Offline support is not available', error));
-    return () => worker.removeEventListener('message', onWorkerMessage);
+    return () => {
+      worker.removeEventListener('message', onWorkerMessage);
+      worker.removeEventListener('controllerchange', save);
+    };
   }, []);
 
   return null;

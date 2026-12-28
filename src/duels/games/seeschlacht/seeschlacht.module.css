@@ -1,0 +1,70 @@
+@media (prefers-reduced-motion: no-preference) {
+  .attack0 {
+    animation: lunge0 0.7s ease-in-out;
+  }
+  .attack1 {
+    animation: lunge1 0.7s ease-in-out;
+  }
+  .enter0 {
+    animation: enter0 0.6s ease-out;
+  }
+  .enter1 {
+    animation: enter1 0.6s ease-out;
+  }
+  .faint0,
+  .faint1 {
+    animation: faint 0.8s ease-in forwards;
+  }
+  .hurt0,
+  .hurt1,
+  .hit {
+    animation: shake 0.6s linear;
+  }
+  .self0,
+  .self1 {
+    animation: rise 0.7s ease-in-out;
+  }
+}
+
+@keyframes lunge0 {
+  50% {
+    transform: translate(40%, -30%);
+  }
+}
+@keyframes lunge1 {
+  50% {
+    transform: translate(-40%, 30%);
+  }
+}
+@keyframes enter0 {
+  from {
+    transform: translateX(-130%);
+  }
+}
+@keyframes enter1 {
+  from {
+    transform: translateX(130%);
+  }
+}
+@keyframes faint {
+  to {
+    transform: translateY(20%) rotate(45deg);
+    opacity: 0.5;
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-5%);
+  }
+  40%,
+  80% {
+    transform: translateX(5%);
+  }
+}
+@keyframes rise {
+  50% {
+    transform: translateY(-10%);
+    filter: brightness(1.4);
+  }
+}

@@ -1,0 +1,15 @@
+export const COLORS = {
+  outline: '#221A2C',
+  frame: '#8A5A34',
+  frameLight: '#B98149',
+  frameDark: '#5E3A25',
+  felt: '#33253A',
+  pointA: '#7C4B35',
+  pointALight: '#94603F',
+  pointB: '#4B4766',
+  pointBLight: '#5F5B80',
+  bar: '#6F4429',
+  tray: '#2A1D30',
+  paper: '#F1E0B6',
+  light: '#FFF4D6',
+} as const;

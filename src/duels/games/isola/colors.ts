@@ -1,0 +1,15 @@
+export const SEA = {
+  outline: '#221A2C',
+  water: '#1D3354',
+  wave: '#2B4A73',
+  foam: '#5D83A8',
+  stone: '#A49AA6',
+  stoneLight: '#CFC3C0',
+  stoneShade: '#6F6579',
+  crack: '#877D8E',
+  moss: '#7C9465',
+  lantern: '#FFD37A',
+  mark: '#FFF0CF',
+  skin: '#EBBE98',
+  shine: '#FFF6DC',
+} as const;

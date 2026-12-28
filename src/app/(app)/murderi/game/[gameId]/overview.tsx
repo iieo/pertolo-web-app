@@ -225,7 +225,7 @@ function PlayerRow({
       aria-expanded={selected}
       className={cn(
         rowClass,
-        '-mx-2 w-[calc(100%+1rem)] rounded-xl px-2 outline-none transition-colors duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none',
+        '-mx-2 w-[calc(100%+1rem)] rounded-xl px-2 transition-colors duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white motion-reduce:transition-none',
         selected && 'bg-white/10',
       )}
     >

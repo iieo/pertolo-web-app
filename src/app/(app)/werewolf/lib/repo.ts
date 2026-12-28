@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { asc, count, eq, gt, sql } from 'drizzle-orm';
 
 import { db } from '@/db';
 import {
@@ -8,12 +8,23 @@ import {
   werewolfPlayersTable,
 } from '@/db/schema';
 
-import { EngineGame } from './engine';
-import { ViewSource, isAway } from './view';
+import { EngineGame, applyTimeout } from './engine';
+import { ViewSource, absentIds, isAway, isHostAway, toEngineGame } from './view';
 
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = Tx | typeof db;
 type GamePatch = Partial<typeof werewolfGamesTable.$inferInsert>;
+
+/** Brake for scripts that create games in a loop. Far above what people do. */
+const MAX_NEW_GAMES = 300;
+
+export async function tooManyNewGames(): Promise<boolean> {
+  const [recent] = await db
+    .select({ games: count() })
+    .from(werewolfGamesTable)
+    .where(gt(werewolfGamesTable.createdAt, sql`now() - interval '10 minutes'`));
+  return (recent?.games ?? 0) >= MAX_NEW_GAMES;
+}
 
 export async function lockGame(tx: Tx, gameId: string): Promise<WerewolfGameModel | null> {
   const [row] = await tx
@@ -50,9 +61,8 @@ export async function updateGame(tx: Tx, gameId: string, patch: GamePatch) {
     .update(werewolfGamesTable)
     .set({ ...patch, version: sql`${werewolfGamesTable.version} + 1` })
     .where(eq(werewolfGamesTable.id, gameId))
-    .returning({ version: werewolfGamesTable.version });
+    .returning({ id: werewolfGamesTable.id });
   if (!row) throw new Error(`Game ${gameId} not found`);
-  return row.version;
 }
 
 /** Persists engine output: changed player roles/alive flags plus state and status. */
@@ -70,7 +80,7 @@ export async function saveEngine(
       .set({ role: p.role, isAlive: p.alive })
       .where(eq(werewolfPlayersTable.id, p.id));
   }
-  return updateGame(tx, gameId, {
+  await updateGame(tx, gameId, {
     state: next.state,
     status: next.state.phase === 'end' ? 'finished' : 'playing',
   });
@@ -87,7 +97,7 @@ export function pickHost(
   return others.find((p) => !isAway(p.lastSeenAt, now, status)) ?? others[0] ?? null;
 }
 
-/** Passes the host role on when the host has been away (30 s lobby, 120 s running). Caller holds the lock. */
+/** Passes the host role on when the host has been away (30 s lobby, 45 s running). Caller holds the lock. */
 export async function handOverHostIfStale(
   tx: Tx,
   game: WerewolfGameModel,
@@ -95,9 +105,9 @@ export async function handOverHostIfStale(
   now: number,
 ): Promise<boolean> {
   const host = players.find((p) => p.id === game.hostPlayerId);
-  if (host && !isAway(host.lastSeenAt, now, game.status)) return false;
+  if (host && !isHostAway(host.lastSeenAt, now, game.status)) return false;
   const next = players
-    .filter((p) => p.id !== host?.id && !isAway(p.lastSeenAt, now, game.status))
+    .filter((p) => p.id !== host?.id && !isHostAway(p.lastSeenAt, now, game.status))
     .sort((a, b) => a.seat - b.seat)[0];
   if (!next) return false;
   await updateGame(tx, game.id, { hostPlayerId: next.id });
@@ -111,7 +121,13 @@ export function hostIsStale(
   now: number,
 ) {
   const host = players.find((p) => p.id === game.hostPlayerId);
-  return !host || isAway(host.lastSeenAt, now, game.status);
+  return !host || isHostAway(host.lastSeenAt, now, game.status);
+}
+
+/** The game after its timeout, or null when it still waits. */
+export function timedOut(src: ViewSource): EngineGame | null {
+  const engine = src.game.status === 'playing' ? toEngineGame(src) : null;
+  return engine && applyTimeout(engine, src.now, absentIds(src.players, src.now));
 }
 
 /** Consistent read of game + players for building a view. */

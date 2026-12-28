@@ -1,6 +1,20 @@
 import { ROLE_INFO, Role, Team } from './roles';
 
-export const SKIP_AFTER_MS = 60_000;
+/** The host may skip a stuck step after this long. */
+export const SKIP_AFTER_MS = 30_000;
+/** Without a decision the night moves on by itself, because nobody watches it with closed eyes. */
+export const STEP_LIMIT_MS = 75_000;
+export const WOLVES_LIMIT_MS = 120_000;
+export const RESULT_LIMIT_MS = 20_000;
+export const HUNTER_LIMIT_MS = 60_000;
+/** Time for the stuttering judge before the host can start the night. */
+export const JUDGE_PAUSE_MS = 8_000;
+/** A step waits this long for people whose phone is locked or closed. */
+export const ABSENT_GRACE_MS = 30_000;
+const DECOY_MIN_MS = 5_000;
+const DECOY_SPREAD_MS = 4_000;
+/** Up to this size a kill in the first night would decide the game before the first vote. */
+const QUIET_FIRST_NIGHT_MAX = 4;
 
 export type Phase = 'reveal' | 'night' | 'day' | 'vote' | 'voteResult' | 'end';
 export type NightStep =
@@ -117,10 +131,16 @@ export interface NightState {
   poisonedId: string | null;
   silencedId: string | null;
   charmIds: string[];
+  /** Player still reading what the step revealed; the next role is only called afterwards. */
+  resultFor: string | null;
+  /** The role is called although nobody acts, so that silence gives nothing away. */
+  decoyUntil: number | null;
 }
 
 export interface VoteResult {
   tally: Record<string, number>;
+  /** Voter to target, null = abstained. Missing on results stored before votes were shown. */
+  ballots?: Record<string, string | null>;
   abstained: number;
   eliminatedId: string | null;
   idiotRevealed: boolean;
@@ -172,6 +192,10 @@ export interface EngineState {
   votesHeld: number;
   secondVote: boolean;
   charmedIds: string[];
+  /** The pack as its members saw it at their last call. Null in games from before this field. */
+  knownPackIds: string[] | null;
+  /** Seats that somebody took over by name in this game: no longer surely the same person. */
+  takenOverIds: string[];
 }
 
 export interface EngineGame {
@@ -198,6 +222,8 @@ export type EngineAction =
   | { type: 'witch'; healId: string | null; poisonId: string | null }
   | { type: 'silence'; targetId: string }
   | { type: 'charm'; targetIds: string[] }
+  /** Done reading the night result. */
+  | { type: 'sleep' }
   | { type: 'hunterShot'; targetId: string }
   | { type: 'vote'; targetId: string | null }
   | { type: 'startVote' }
@@ -371,7 +397,7 @@ function firstAliveWithRole(game: EngineGame, role: Role) {
  * Living player dealt `role`. Used for roles with a public effect (mayor, bear tamer,
  * scapegoat, grumpy grandma), which keep it after an infection so the infection stays secret.
  */
-function holderOf(game: EngineGame, role: Role) {
+export function holderOf(game: EngineGame, role: Role) {
   const initial = game.state.initialRoles;
   return game.players.find(
     (p) => p.alive && (initial[p.id] ? initial[p.id] === role : p.role === role),
@@ -401,6 +427,11 @@ export function whiteWolfMustKill(game: EngineGame) {
   return alivePlayers(game).every((p) => isPack(game, p));
 }
 
+/** Small groups start with a night without wolf victims. */
+export function isQuietNight(game: EngineGame, round = game.state.round) {
+  return round === 1 && game.players.length <= QUIET_FIRST_NIGHT_MAX;
+}
+
 /** Players who must act in a night step. Empty means the step is skipped. */
 export function stepActors(game: EngineGame, step: NightStep): EnginePlayer[] {
   const actors = rawStepActors(game, step);
@@ -423,11 +454,13 @@ function rawStepActors(game: EngineGame, step: NightStep): EnginePlayer[] {
     case 'fox':
       return s.foxLost ? [] : single(firstAliveWithRole(game, 'fox'));
     case 'werewolves':
-      return livingWolves(game);
+      return isQuietNight(game) ? [] : livingWolves(game);
     case 'infect_father':
       return s.infectUsed ? [] : single(firstAliveWithRole(game, 'infect_father'));
     case 'big_bad_wolf':
-      return wolfHasDied(game) ? [] : single(firstAliveWithRole(game, 'big_bad_wolf'));
+      return wolfHasDied(game) || isQuietNight(game)
+        ? []
+        : single(firstAliveWithRole(game, 'big_bad_wolf'));
     case 'white_werewolf':
       return s.round % 2 === 0 ? single(firstAliveWithRole(game, 'white_werewolf')) : [];
     case 'witch':
@@ -442,6 +475,35 @@ function rawStepActors(game: EngineGame, step: NightStep): EnginePlayer[] {
     case 'serial_killer':
     case 'piper':
       return single(firstAliveWithRole(game, step));
+  }
+}
+
+/**
+ * Nobody can act, but the village must not notice: the role was dealt, its player lives, and only
+ * a secret (infection, used power, no victim) keeps them from acting.
+ */
+function isDecoyStep(game: EngineGame, step: NightStep): boolean {
+  const initial = game.state.initialRoles;
+  const lives = (role: Role) => game.players.some((p) => p.alive && initial[p.id] === role);
+  switch (step) {
+    case 'seer':
+      return (
+        lives('seer') ||
+        (lives('apprentice_seer') && game.players.some((p) => !p.alive && initial[p.id] === 'seer'))
+      );
+    case 'infect_father':
+      return !isQuietNight(game) && lives(step);
+    case 'wanderer':
+    case 'protector':
+    case 'priest':
+    case 'wolf_seer':
+    case 'fox':
+    case 'detective':
+    case 'witch':
+    case 'piper':
+      return lives(step);
+    default:
+      return false;
   }
 }
 
@@ -557,6 +619,81 @@ export function canSkip(game: EngineGame, now: number) {
   return isSkippable(game) && now - game.state.stepStartedAt >= SKIP_AFTER_MS;
 }
 
+/** When the current night step or hunter shot ends without a decision; null = no limit. */
+export function stepDeadline(game: EngineGame): number | null {
+  const { phase, night, pendingHunters, stepStartedAt } = game.state;
+  if (phase === 'night' && night) {
+    if (night.decoyUntil !== null) return night.decoyUntil;
+    if (night.resultFor) return stepStartedAt + RESULT_LIMIT_MS;
+    return stepStartedAt + (night.step === 'werewolves' ? WOLVES_LIMIT_MS : STEP_LIMIT_MS);
+  }
+  if ((phase === 'day' || phase === 'voteResult') && pendingHunters.length > 0) {
+    return stepStartedAt + HUNTER_LIMIT_MS;
+  }
+  return null;
+}
+
+/** The game should move on by itself: time is up, or it only waits for absent players. */
+export function isOverdue(game: EngineGame, now: number, absentIds: readonly string[]) {
+  const s = game.state;
+  const deadline = stepDeadline(game);
+  if (deadline !== null && now >= deadline) return true;
+  if (s.phase === 'end' || now - s.stepStartedAt < ABSENT_GRACE_MS) return false;
+  const present = (id: string) => !absentIds.includes(id);
+
+  switch (s.phase) {
+    case 'reveal': {
+      const here = alivePlayers(game).filter((p) => present(p.id));
+      return here.length > 0 && here.every((p) => s.ready.includes(p.id));
+    }
+    case 'night': {
+      const night = s.night;
+      if (!night || night.decoyUntil !== null || night.resultFor) return false;
+      const here = stepActors(game, night.step).filter((p) => present(p.id));
+      if (here.length === 0) return true;
+      return night.step === 'werewolves' && wolvesAgree(game, here);
+    }
+    case 'vote': {
+      const votes = s.votes ?? {};
+      const voters = eligibleVoters(game);
+      const cast = voters.filter((p) => p.id in votes);
+      // Half of the votes have to be in, so a break with locked phones never ends a vote.
+      return (
+        cast.length * 2 >= voters.length && voters.every((p) => p.id in votes || !present(p.id))
+      );
+    }
+    default: {
+      const hunter = s.pendingHunters[0];
+      return hunter !== undefined && !present(hunter);
+    }
+  }
+}
+
+function wolvesAgree(game: EngineGame, wolves: EnginePlayer[]) {
+  const picks = game.state.night?.wolfPicks ?? {};
+  const first = wolves[0] && picks[wolves[0].id];
+  return !!first && wolves.every((w) => picks[w.id] === first);
+}
+
+/**
+ * Everybody knows that a second vote is still possible: a judge was dealt, lives and has not used
+ * it. From then on the night may start; null = no judge to wait for.
+ */
+export function judgePauseEnd(game: EngineGame): number | null {
+  const s = game.state;
+  if (s.phase !== 'voteResult' || s.judgeUsed || !holderOf(game, 'stuttering_judge')) return null;
+  return s.stepStartedAt + JUDGE_PAUSE_MS;
+}
+
+/** New since the last call of the werewolves, so that they hear about it at the next one. */
+export function newPackIds(game: EngineGame): string[] {
+  const known = game.state.knownPackIds;
+  if (!known) return [];
+  return alivePlayers(game)
+    .filter((p) => isPack(game, p) && !known.includes(p.id))
+    .map((p) => p.id);
+}
+
 /** Turn the judge can use right now (vote result, alive, unused, no hunter pending). */
 export function judgeAvailable(game: EngineGame, playerId: string) {
   const s = game.state;
@@ -613,6 +750,8 @@ export function initialState(now: number): EngineState {
     votesHeld: 0,
     secondVote: false,
     charmedIds: [],
+    knownPackIds: null,
+    takenOverIds: [],
   };
 }
 
@@ -632,6 +771,8 @@ function emptyNight(wolfKills: number): NightState {
     poisonedId: null,
     silencedId: null,
     charmIds: [],
+    resultFor: null,
+    decoyUntil: null,
   };
 }
 
@@ -668,6 +809,7 @@ export function startGame(players: EnginePlayer[], roles: Role[], now: number): 
   };
   game.state.initialRoles = Object.fromEntries(game.players.map((p) => [p.id, p.role!]));
   game.state.mayorId = game.players.find((p) => p.role === 'mayor')?.id ?? null;
+  game.state.knownPackIds = packIds(game);
   return game;
 }
 
@@ -701,18 +843,23 @@ function startNight(game: EngineGame, now: number) {
 /** Moves to the first step at or after `index` that has actors, or resolves the night. */
 function enterStep(game: EngineGame, index: number, now: number) {
   const night = game.state.night!;
+  night.resultFor = null;
+  night.decoyUntil = null;
   for (const step of NIGHT_STEPS.slice(index)) {
-    if (stepActors(game, step).length > 0) {
-      night.step = step;
-      game.state.stepStartedAt = now;
-      return;
-    }
+    const acts = stepActors(game, step).length > 0;
+    if (!acts && !isDecoyStep(game, step)) continue;
+    night.step = step;
+    night.decoyUntil = acts ? null : now + DECOY_MIN_MS + Math.random() * DECOY_SPREAD_MS;
+    game.state.stepStartedAt = now;
+    return;
   }
   resolveNight(game, now);
 }
 
 function finishStep(game: EngineGame, now: number) {
-  enterStep(game, NIGHT_STEPS.indexOf(game.state.night!.step) + 1, now);
+  const { step } = game.state.night!;
+  if (step === 'werewolves') game.state.knownPackIds = packIds(game);
+  enterStep(game, NIGHT_STEPS.indexOf(step) + 1, now);
 }
 
 type AttackKind = 'wolves' | 'wanderer' | 'white_wolf' | 'serial_killer' | 'poison';
@@ -902,18 +1049,19 @@ function resolveVote(game: EngineGame, now: number) {
   const firstVote = s.votesHeld === 0;
   s.votesHeld += 1;
 
-  s.votes = null;
   s.phase = 'voteResult';
   s.stepStartedAt = now;
   s.announcement = [];
   s.voteResult = {
     tally,
+    ballots: { ...s.votes },
     abstained,
     eliminatedId,
     idiotRevealed: false,
     scapegoat,
     second: s.secondVote,
   };
+  s.votes = null;
 
   const eliminated = playerById(game, eliminatedId);
   if (!eliminated) return;
@@ -934,12 +1082,13 @@ function allVoted(game: EngineGame) {
   return eligibleVoters(game).every((p) => p.id in votes);
 }
 
+/** Most picked victim; a tie between picks is decided by chance, no picks mean no victim. */
 function majorityWolfTarget(night: NightState): string | null {
   const counts: Record<string, number> = {};
   for (const t of Object.values(night.wolfPicks)) counts[t] = (counts[t] ?? 0) + 1;
   const max = Math.max(0, ...Object.values(counts));
   const top = Object.keys(counts).filter((id) => counts[id] === max);
-  return max > 0 && top.length === 1 ? (top[0] ?? null) : null;
+  return top[Math.floor(Math.random() * top.length)] ?? null;
 }
 
 // ─── Actions ────────────────────────────────────────────────────────────────
@@ -952,6 +1101,19 @@ export function applyAction(
   const game = structuredClone(input);
   const error = run(game, ctx, action);
   return error ? { ok: false, error } : { ok: true, game };
+}
+
+/** Moves an overdue game on; null when it still has to wait. */
+export function applyTimeout(
+  input: EngineGame,
+  now: number,
+  absentIds: readonly string[],
+): EngineGame | null {
+  if (!isOverdue(input, now, absentIds)) return null;
+  const game = structuredClone(input);
+  if (game.state.phase === 'vote') resolveVote(game, now);
+  else moveOn(game, now);
+  return game;
 }
 
 function run(game: EngineGame, ctx: ActionContext, action: EngineAction): EngineError | null {
@@ -1027,6 +1189,7 @@ function run(game: EngineGame, ctx: ActionContext, action: EngineAction): Engine
       if (!ctx.isHost) return 'NOT_HOST';
       if (s.phase !== 'voteResult') return 'WRONG_PHASE';
       if (s.pendingHunters.length > 0) return 'HUNTER_PENDING';
+      if (now < (judgePauseEnd(game) ?? 0)) return 'TOO_EARLY';
       startNight(game, now);
       return null;
     }
@@ -1034,25 +1197,47 @@ function run(game: EngineGame, ctx: ActionContext, action: EngineAction): Engine
     case 'skipStep':
       return skipStep(game, ctx);
 
+    case 'sleep': {
+      if (s.phase !== 'night' || !s.night) return 'WRONG_PHASE';
+      if (s.night.resultFor !== ctx.actorId) return 'NOT_YOUR_TURN';
+      finishStep(game, now);
+      return null;
+    }
+
     default:
       return nightAction(game, ctx, action);
   }
 }
 
 function skipStep(game: EngineGame, ctx: ActionContext): EngineError | null {
-  const s = game.state;
   if (!ctx.isHost) return 'NOT_HOST';
   if (!isSkippable(game)) return 'NOTHING_TO_SKIP';
   if (!canSkip(game, ctx.now)) return 'TOO_EARLY';
+  moveOn(game, ctx.now);
+  return null;
+}
 
+/** Ends the reveal, the current night step or the first pending hunter shot without its decision. */
+function moveOn(game: EngineGame, now: number) {
+  const s = game.state;
   if (s.phase === 'reveal') {
-    startNight(game, ctx.now);
+    startNight(game, now);
   } else if (s.phase === 'night') {
     const night = s.night!;
     if (night.step === 'werewolves') {
       const target = majorityWolfTarget(night);
       if (target) night.wolfTargets.push(target);
       night.wolfPicks = {};
+      const wolf = livingWolves(game)[0];
+      if (
+        target &&
+        wolf &&
+        night.wolfTargets.length < night.wolfKills &&
+        targetsFor(game, 'werewolves', wolf.id).length > 0
+      ) {
+        s.stepStartedAt = now;
+        return;
+      }
     }
     if (night.step === 'white_werewolf' && whiteWolfMustKill(game)) {
       const actor = stepActors(game, 'white_werewolf')[0];
@@ -1061,17 +1246,22 @@ function skipStep(game: EngineGame, ctx: ActionContext): EngineError | null {
         night.whiteWolfTargetId = targets[Math.floor(Math.random() * targets.length)] ?? null;
       }
     }
-    finishStep(game, ctx.now);
+    finishStep(game, now);
   } else {
     s.pendingHunters.shift();
-    s.stepStartedAt = ctx.now;
+    s.stepStartedAt = now;
     applyDeaths(game, []);
   }
-  return null;
 }
 
 function distinct(ids: string[]) {
   return new Set(ids).size === ids.length;
+}
+
+function showResult(game: EngineGame, actorId: string, now: number) {
+  game.state.night!.resultFor = actorId;
+  game.state.stepStartedAt = now;
+  return null;
 }
 
 function nightAction(
@@ -1086,7 +1276,11 @@ function nightAction(
   if (!actor?.alive) return 'DEAD';
 
   const step = ACTION_STEP[action.type];
-  if (night.step !== step || !stepActors(game, step).some((p) => p.id === actor.id)) {
+  if (
+    night.resultFor ||
+    night.step !== step ||
+    !stepActors(game, step).some((p) => p.id === actor.id)
+  ) {
     return 'NOT_YOUR_TURN';
   }
   const targets = targetsFor(game, step, actor.id);
@@ -1129,7 +1323,7 @@ function nightAction(
         ...seerSees(game, target),
         seerId: actor.id,
       });
-      break;
+      return showResult(game, actor.id, now);
     }
     case 'wolfSee': {
       const target = playerById(game, action.targetId);
@@ -1139,7 +1333,7 @@ function nightAction(
         targetId: target.id,
         role: target.role === 'lycan' ? 'werewolf' : target.role,
       });
-      break;
+      return showResult(game, actor.id, now);
     }
     case 'fox': {
       const target = playerById(game, action.targetId);
@@ -1147,7 +1341,7 @@ function nightAction(
       const wolf = [target, ...livingNeighbours(game, target)].some((p) => appearsWolf(game, p));
       s.foxResults.push({ round: s.round, targetId: target.id, wolf });
       if (!wolf) s.foxLost = true;
-      break;
+      return showResult(game, actor.id, now);
     }
     case 'detect': {
       const [a, b] = action.targetIds.map((id) => playerById(game, id));
@@ -1159,12 +1353,12 @@ function nightAction(
         targetIds: [a.id, b.id],
         same: detectiveSide(game, a) === detectiveSide(game, b),
       });
-      break;
+      return showResult(game, actor.id, now);
     }
     case 'wolfPick': {
       if (!valid(action.targetId)) return 'INVALID_TARGET';
       night.wolfPicks[actor.id] = action.targetId;
-      if (!livingWolves(game).every((w) => night.wolfPicks[w.id] === action.targetId)) return null;
+      if (!wolvesAgree(game, livingWolves(game))) return null;
       night.wolfTargets.push(action.targetId);
       night.wolfPicks = {};
       if (

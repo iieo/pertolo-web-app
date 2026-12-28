@@ -1,5 +1,6 @@
 import type { EngineState } from '@/app/(app)/werewolf/lib/engine';
 import type { Role, RolesConfig } from '@/app/(app)/werewolf/lib/roles';
+import type { DuelOptions } from '@/duels/types';
 import { TaskContent } from '@/types/task';
 import {
   pgTable,
@@ -560,3 +561,62 @@ export type BetModel = typeof betsTable.$inferSelect;
 export type BetOptionModel = typeof betOptionsTable.$inferSelect;
 export type WagerModel = typeof wagersTable.$inferSelect;
 export type PointTransactionModel = typeof pointTransactionsTable.$inferSelect;
+
+/** One online game for two people (`/duels`). Seat 0 opened the room, seat 1 joined it. */
+export const duelRoomsTable = pgTable(
+  'duel_rooms',
+  {
+    code: varchar('code', { length: 8 }).primaryKey(),
+    slug: varchar('slug', { length: 40 }).notNull(),
+    options: jsonb('options').$type<DuelOptions>().notNull(),
+    /** Content the host has seen lately, only until the next game starts. */
+    seen: jsonb('seen').$type<number[]>(),
+    status: varchar('status', { length: 10 })
+      .$type<'waiting' | 'playing' | 'finished'>()
+      .notNull()
+      .default('waiting'),
+    version: integer('version').notNull().default(0),
+    /** Whole state with the secrets of both people. Only `view` of the engine may leave the server. */
+    state: jsonb('state').$type<unknown>(),
+    engineVersion: integer('engine_version').notNull(),
+    starter: integer('starter').$type<0 | 1>().notNull().default(0),
+    name0: varchar('name_0', { length: 20 }).notNull(),
+    name1: varchar('name_1', { length: 20 }),
+    tokenHash0: varchar('token_hash_0', { length: 64 }).notNull(),
+    tokenHash1: varchar('token_hash_1', { length: 64 }),
+    /** Lets seat 1 join again as long as its cookie has not arrived, see joinRoom. */
+    claimHash: varchar('claim_hash', { length: 64 }),
+    seen0: timestamp('seen_0'),
+    seen1: timestamp('seen_1'),
+    /** Version at the last own move, see playMove. */
+    moved0: integer('moved_0').notNull().default(0),
+    moved1: integer('moved_1').notNull().default(0),
+    wins0: integer('wins_0').notNull().default(0),
+    wins1: integer('wins_1').notNull().default(0),
+    draws: integer('draws').notNull().default(0),
+    rematch0: boolean('rematch_0').notNull().default(false),
+    rematch1: boolean('rematch_1').notNull().default(false),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at')
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index('duel_rooms_updated_at_idx').on(table.updatedAt),
+    index('duel_rooms_created_at_idx').on(table.createdAt),
+  ],
+);
+
+export type DuelRoomModel = typeof duelRoomsTable.$inferSelect;
+
+/** Counts per address against abuse. `id` is a keyed hash, see `src/duels/server/limits.ts`. */
+export const duelLimitsTable = pgTable(
+  'duel_limits',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    count: integer('count').notNull(),
+    startedAt: timestamp('started_at').notNull(),
+  },
+  (table) => [index('duel_limits_started_at_idx').on(table.startedAt)],
+);

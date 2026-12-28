@@ -19,7 +19,7 @@ export default function NotFound() {
         <div className="mt-12 flex flex-col sm:flex-row">
           <Link
             href="/"
-            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-white px-6 py-3 text-base font-semibold text-black outline-none transition-[filter,transform] duration-150 hover:brightness-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:active:scale-100 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-white px-6 py-3 text-base font-semibold text-black transition-[filter,transform] duration-150 hover:brightness-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:active:scale-100 sm:w-auto"
           >
             Back to start
           </Link>

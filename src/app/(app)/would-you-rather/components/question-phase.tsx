@@ -104,7 +104,7 @@ export function QuestionPhase() {
           type="button"
           aria-label={isLastQuestion ? t.lastQuestionHint : t.nextQuestionHint}
           onClick={guarded(nextQuestion)}
-          className="absolute inset-0 z-10 block h-full w-full cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-white"
+          className="absolute inset-0 z-10 block h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-white"
         />
       )}
 
@@ -183,7 +183,7 @@ function Half({
       type="button"
       aria-label={chooseLabel}
       onClick={onChoose}
-      className={`${baseClass} cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current`}
+      className={`${baseClass} cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current`}
       style={style}
     >
       {content}

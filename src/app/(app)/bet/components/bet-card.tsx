@@ -29,7 +29,7 @@ export function BetCard({
   return (
     <Link
       href={`/bet/${id}`}
-      className="flex h-full flex-col gap-4 rounded-xl border border-white/15 p-6 transition-colors duration-150 outline-none hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
+      className="flex h-full flex-col gap-4 rounded-xl border border-white/15 p-6 transition-colors duration-150 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
     >
       <p className="text-sm text-white/60">{meta.join(' · ')}</p>
       <h2 className="text-xl font-semibold wrap-break-word hyphens-auto md:text-2xl">{title}</h2>

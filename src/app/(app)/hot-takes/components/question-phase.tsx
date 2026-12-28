@@ -135,7 +135,7 @@ export function QuestionPhase() {
               type="button"
               onClick={guarded(() => choose(side))}
               className={cn(
-                'flex h-full min-h-0 min-w-0 cursor-pointer items-center justify-center px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center font-bold tracking-tight text-balance wrap-break-word hyphens-auto outline-none transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current landscape:pr-[max(1rem,env(safe-area-inset-right))]',
+                'flex h-full min-h-0 min-w-0 cursor-pointer items-center justify-center px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center font-bold tracking-tight text-balance wrap-break-word hyphens-auto transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current landscape:pr-[max(1rem,env(safe-area-inset-right))]',
                 side === 'agree'
                   ? 'pl-[max(1rem,env(safe-area-inset-left))] landscape:pb-4 landscape:pl-4'
                   : 'pr-[max(1rem,env(safe-area-inset-right))]',
@@ -159,7 +159,7 @@ export function QuestionPhase() {
           type="button"
           aria-label={isLastTake ? t.lastTakeHint : t.nextTakeHint}
           onClick={guarded(nextTake)}
-          className="absolute inset-0 z-10 block h-full w-full cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-white"
+          className="absolute inset-0 z-10 block h-full w-full cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-white"
         />
       )}
 

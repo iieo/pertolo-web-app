@@ -204,6 +204,13 @@
       "when": 1791630576652,
       "tag": "0028_codenames",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798468453398,
+      "tag": "0029_duel_rooms",
+      "breakpoints": true
     }
   ]
 }

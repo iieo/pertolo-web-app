@@ -14,12 +14,14 @@ import {
 import { Result } from '@/util/types';
 
 import { EngineAction, applyAction, startGame as startEngine } from './lib/engine';
+import { logWerewolfError } from './lib/log';
 import {
   handOverHostIfStale,
   loadPlayers,
   lockGame,
   pickHost,
   saveEngine,
+  tooManyNewGames,
   touchPlayer,
   Tx,
   updateGame,
@@ -28,10 +30,13 @@ import {
 import {
   MAX_PLAYERS,
   normalizeRoles,
+  deadSeeRoles,
   presetFor,
   Role,
+  rolesFor,
   rolesToList,
   validateRoles,
+  withDeadSeeRoles,
 } from './lib/roles';
 import {
   clearToken,
@@ -52,8 +57,6 @@ interface Ctx {
   me: WerewolfPlayerModel;
   now: number;
 }
-
-type Versioned = { version: number };
 
 function ok<T>(data: T): Result<T> {
   return { success: true, data };
@@ -103,7 +106,7 @@ async function withPlayer<T>(
       return fn({ tx, game, players, me, now });
     });
   } catch (error) {
-    console.error('[werewolf]', error);
+    logWerewolfError('action', error);
     return fail('SERVER_ERROR');
   }
 }
@@ -119,8 +122,8 @@ function withHostInLobby<T>(
   });
 }
 
-function engineAction(rawGameId: unknown, action: EngineAction): Promise<Result<Versioned>> {
-  return withPlayer<Versioned>(rawGameId, async ({ tx, game, players, me, now }) => {
+function engineAction(rawGameId: unknown, action: EngineAction): Promise<Result<null>> {
+  return withPlayer<null>(rawGameId, async ({ tx, game, players, me, now }) => {
     if (game.status !== 'playing' || !game.state) return fail('NOT_PLAYING');
     const engine = toEngineGame(toViewSource(game, players, now))!;
     const result = applyAction(
@@ -129,7 +132,8 @@ function engineAction(rawGameId: unknown, action: EngineAction): Promise<Result<
       action,
     );
     if (!result.ok) return fail(result.error);
-    return ok({ version: await saveEngine(tx, game.id, players, result.game) });
+    await saveEngine(tx, game.id, players, result.game);
+    return ok(null);
   });
 }
 
@@ -139,6 +143,7 @@ export async function createGame(rawName: string): Promise<Result<{ gameId: stri
   const name = normalizeName(rawName);
   if (!name) return fail('INVALID_NAME');
   try {
+    if (await tooManyNewGames()) return fail('BUSY');
     for (let attempt = 0; attempt < 10; attempt++) {
       const gameId = generateCode();
       const token = newToken();
@@ -167,7 +172,7 @@ export async function createGame(rawName: string): Promise<Result<{ gameId: stri
     }
     return fail('SERVER_ERROR');
   } catch (error) {
-    console.error('[werewolf]', error);
+    logWerewolfError('create', error);
     return fail('SERVER_ERROR');
   }
 }
@@ -210,7 +215,13 @@ export async function joinGame(
           .where(eq(werewolfPlayersTable.id, same.id));
         same.lastSeenAt = nowDate;
         await handOverHostIfStale(tx, game, players, now);
-        await updateGame(tx, gameId, {});
+        // Whoever sits here now may be somebody who is still alive, see allRolesFor.
+        const { state } = game;
+        const takenOverIds = [
+          ...(state?.takenOverIds ?? []).filter((id) => id !== same.id),
+          same.id,
+        ];
+        await updateGame(tx, gameId, state ? { state: { ...state, takenOverIds } } : {});
         return ok({ token });
       }
 
@@ -225,11 +236,9 @@ export async function joinGame(
       if (!player) throw new Error('Failed to insert player');
       players.push(player);
       await handOverHostIfStale(tx, game, players, now);
-      await updateGame(
-        tx,
-        gameId,
-        game.rolesCustom ? {} : { rolesConfig: presetFor(players.length) },
-      );
+      await updateGame(tx, gameId, {
+        rolesConfig: rolesFor(game.rolesConfig, game.rolesCustom, players.length),
+      });
       return ok({ token });
     });
 
@@ -237,7 +246,7 @@ export async function joinGame(
     if (result.data.token) await writeToken(gameId, result.data.token);
     return ok({ gameId });
   } catch (error) {
-    console.error('[werewolf]', error);
+    logWerewolfError('join', error);
     return fail('SERVER_ERROR');
   }
 }
@@ -246,41 +255,55 @@ export async function joinGame(
 export async function setRoles(
   gameId: string,
   config: Partial<Record<Role, number>> | null,
-): Promise<Result<Versioned>> {
-  return withHostInLobby<Versioned>(gameId, async ({ tx, game, players }) => {
+): Promise<Result<null>> {
+  return withHostInLobby<null>(gameId, async ({ tx, game, players }) => {
     if (config === null) {
-      const version = await updateGame(tx, game.id, {
-        rolesConfig: presetFor(players.length),
+      await updateGame(tx, game.id, {
+        rolesConfig: rolesFor(game.rolesConfig, false, players.length),
         rolesCustom: false,
       });
-      return ok({ version });
+      return ok(null);
     }
     const roles = normalizeRoles(config);
     if (!roles) return fail('INVALID_ROLES');
-    return ok({
-      version: await updateGame(tx, game.id, { rolesConfig: roles, rolesCustom: true }),
+    await updateGame(tx, game.id, {
+      rolesConfig: rolesFor(
+        withDeadSeeRoles(roles, deadSeeRoles(game.rolesConfig)),
+        true,
+        players.length,
+      ),
+      rolesCustom: true,
     });
+    return ok(null);
   });
 }
 
-export async function kickPlayer(gameId: string, playerId: string): Promise<Result<Versioned>> {
-  return withHostInLobby<Versioned>(gameId, async ({ tx, game, players, me }) => {
+export async function setDeadSeeRoles(gameId: string, on: boolean): Promise<Result<null>> {
+  const parsed = z.boolean().safeParse(on);
+  if (!parsed.success) return fail('INVALID_ACTION');
+  return withHostInLobby<null>(gameId, async ({ tx, game }) => {
+    const rolesConfig = withDeadSeeRoles(game.rolesConfig, parsed.data);
+    await updateGame(tx, game.id, { rolesConfig });
+    return ok(null);
+  });
+}
+
+export async function kickPlayer(gameId: string, playerId: string): Promise<Result<null>> {
+  return withHostInLobby<null>(gameId, async ({ tx, game, players, me }) => {
     if (playerId === me.id) return fail('CANNOT_KICK_SELF');
     const target = players.find((p) => p.id === playerId);
     if (!target) return fail('PLAYER_NOT_FOUND');
     await tx.delete(werewolfPlayersTable).where(eq(werewolfPlayersTable.id, target.id));
     const remaining = players.length - 1;
-    const version = await updateGame(
-      tx,
-      game.id,
-      game.rolesCustom ? {} : { rolesConfig: presetFor(remaining) },
-    );
-    return ok({ version });
+    await updateGame(tx, game.id, {
+      rolesConfig: rolesFor(game.rolesConfig, game.rolesCustom, remaining),
+    });
+    return ok(null);
   });
 }
 
-export async function startGame(gameId: string): Promise<Result<Versioned>> {
-  return withHostInLobby<Versioned>(gameId, async ({ tx, game, players, now }) => {
+export async function startGame(gameId: string): Promise<Result<null>> {
+  return withHostInLobby<null>(gameId, async ({ tx, game, players, now }) => {
     const rolesError = validateRoles(game.rolesConfig, players.length);
     if (rolesError) return fail(rolesError);
     const engine = startEngine(
@@ -288,13 +311,14 @@ export async function startGame(gameId: string): Promise<Result<Versioned>> {
       shuffle(rolesToList(game.rolesConfig)),
       now,
     );
-    return ok({ version: await saveEngine(tx, game.id, players, engine) });
+    await saveEngine(tx, game.id, players, engine);
+    return ok(null);
   });
 }
 
 /** Back to the lobby with the same players; players who left or went offline are dropped. */
-export async function playAgain(gameId: string): Promise<Result<Versioned>> {
-  return withPlayer<Versioned>(gameId, async ({ tx, game, players, me, now }) => {
+export async function playAgain(gameId: string): Promise<Result<null>> {
+  return withPlayer<null>(gameId, async ({ tx, game, players, me, now }) => {
     if (game.hostPlayerId !== me.id) return fail('NOT_HOST');
     if (game.status !== 'finished') return fail('NOT_FINISHED');
     const gone = players.filter((p) => p.id !== me.id && isAway(p.lastSeenAt, now, game.status));
@@ -311,12 +335,12 @@ export async function playAgain(gameId: string): Promise<Result<Versioned>> {
       .set({ role: null, isAlive: true })
       .where(eq(werewolfPlayersTable.gameId, game.id));
     const remaining = players.length - gone.length;
-    const version = await updateGame(tx, game.id, {
+    await updateGame(tx, game.id, {
       status: 'lobby',
       state: null,
-      ...(game.rolesCustom ? {} : { rolesConfig: presetFor(remaining) }),
+      rolesConfig: rolesFor(game.rolesConfig, game.rolesCustom, remaining),
     });
-    return ok({ version });
+    return ok(null);
   });
 }
 
@@ -345,8 +369,8 @@ export async function leaveGame(gameId: string): Promise<Result<{ left: true }>>
         ...(game.hostPlayerId === me.id
           ? { hostPlayerId: pickHost(others, null, now, game.status)?.id ?? null }
           : {}),
-        ...(game.status === 'lobby' && !game.rolesCustom
-          ? { rolesConfig: presetFor(others.length) }
+        ...(game.status === 'lobby'
+          ? { rolesConfig: rolesFor(game.rolesConfig, game.rolesCustom, others.length) }
           : {}),
       });
       return ok({ left: true as const });
@@ -383,48 +407,49 @@ const actSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('witch'), healId: nullableId, poisonId: nullableId }),
   z.object({ type: z.literal('silence'), targetId: playerId }),
   z.object({ type: z.literal('charm'), targetIds: z.array(playerId).min(1).max(2) }),
+  z.object({ type: z.literal('sleep') }),
   z.object({ type: z.literal('hunterShot'), targetId: playerId }),
 ]);
 
 export type ActAction = z.infer<typeof actSchema>;
 
-export async function ready(gameId: string): Promise<Result<Versioned>> {
+export async function ready(gameId: string): Promise<Result<null>> {
   return engineAction(gameId, { type: 'ready' });
 }
 
 /** Night actions and the hunter shot. */
-export async function act(gameId: string, action: ActAction): Promise<Result<Versioned>> {
+export async function act(gameId: string, action: ActAction): Promise<Result<null>> {
   const parsed = actSchema.safeParse(action);
   if (!parsed.success) return fail('INVALID_ACTION');
   return engineAction(gameId, parsed.data);
 }
 
 /** `targetId` null abstains. */
-export async function vote(gameId: string, targetId: string | null): Promise<Result<Versioned>> {
+export async function vote(gameId: string, targetId: string | null): Promise<Result<null>> {
   const parsed = playerId.nullable().safeParse(targetId);
   if (!parsed.success) return fail('INVALID_ACTION');
   return engineAction(gameId, { type: 'vote', targetId: parsed.data });
 }
 
 /** Stuttering judge, once per game during a vote result: starts a second vote right away. */
-export async function judge(gameId: string): Promise<Result<Versioned>> {
+export async function judge(gameId: string): Promise<Result<null>> {
   return engineAction(gameId, { type: 'judge' });
 }
 
-export async function startVote(gameId: string): Promise<Result<Versioned>> {
+export async function startVote(gameId: string): Promise<Result<null>> {
   return engineAction(gameId, { type: 'startVote' });
 }
 
-export async function endVote(gameId: string): Promise<Result<Versioned>> {
+export async function endVote(gameId: string): Promise<Result<null>> {
   return engineAction(gameId, { type: 'endVote' });
 }
 
 /** Host: from the vote result into the next night. */
-export async function continueGame(gameId: string): Promise<Result<Versioned>> {
+export async function continueGame(gameId: string): Promise<Result<null>> {
   return engineAction(gameId, { type: 'continue' });
 }
 
-/** Host: skip a stuck reveal, night step or hunter shot after 60 s. */
-export async function skipStep(gameId: string): Promise<Result<Versioned>> {
+/** Host: skip a stuck reveal, night step or hunter shot after 30 s. */
+export async function skipStep(gameId: string): Promise<Result<null>> {
   return engineAction(gameId, { type: 'skipStep' });
 }

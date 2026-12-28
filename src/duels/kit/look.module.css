@@ -1,0 +1,255 @@
+/* In a layer below the Tailwind utilities, so classes such as `min-h-14` on a button still win. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  .root {
+    --duel-focus: var(--px-moon);
+    /* Alegreya Sans is drawn small. This gives text the size people expect from its font size. */
+    font-size-adjust: 0.5;
+    font-feature-settings: 'lnum';
+    word-spacing: 0.06em;
+  }
+
+  .title {
+    font-family: var(--px-font-title);
+    font-weight: 600;
+    font-size-adjust: none;
+    font-variant-ligatures: none;
+    word-spacing: 0.1em;
+  }
+  .night {
+    color: var(--px-on-wood);
+    text-shadow:
+      0 3px var(--px-night),
+      3px 0 var(--px-night),
+      -3px 0 var(--px-night),
+      0 -3px var(--px-night);
+  }
+
+  /*
+   * Everything with stepped corners. The picture lies in ::before and never leaves the box of the
+   * element, so sizes, gaps and grids work as with any other element.
+   */
+  .panel,
+  .sheet,
+  .plate,
+  .primary,
+  .plain,
+  .choice {
+    --step: 3px;
+    --line: var(--px-wood-dark);
+    --frame: transparent;
+    --shine: 0 0 transparent;
+    --inset: var(--step);
+    position: relative;
+    isolation: isolate;
+  }
+  .panel::before,
+  .sheet::before,
+  .plate::before,
+  .primary::before,
+  .plain::before,
+  .choice::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: var(--inset);
+    background-color: var(--face);
+    box-shadow:
+      var(--shine),
+      0 calc(-1 * var(--step)) var(--line),
+      0 var(--step) var(--line),
+      calc(-1 * var(--step)) 0 var(--line),
+      var(--step) 0 var(--line),
+      calc(-1 * var(--step)) calc(-1 * var(--step)) var(--frame),
+      var(--step) calc(-1 * var(--step)) var(--frame),
+      calc(-1 * var(--step)) var(--step) var(--frame),
+      var(--step) var(--step) var(--frame),
+      0 calc(-3 * var(--step)) 0 calc(-1 * var(--step)) var(--frame),
+      0 calc(3 * var(--step)) 0 calc(-1 * var(--step)) var(--frame),
+      calc(-3 * var(--step)) 0 0 calc(-1 * var(--step)) var(--frame),
+      calc(3 * var(--step)) 0 0 calc(-1 * var(--step)) var(--frame);
+    pointer-events: none;
+  }
+
+  .panel {
+    --face: var(--px-wood);
+    --shine: inset 0 var(--step) var(--px-wood-light);
+    --duel-focus: var(--px-moon);
+    padding: 1rem;
+    color: var(--px-on-wood);
+  }
+  .sheet {
+    --face: var(--px-parchment);
+    --shine: inset 0 0 0 var(--step) var(--px-parchment-dark);
+    --duel-focus: var(--px-ink);
+    padding: 1.25rem;
+    color: var(--px-ink);
+  }
+
+  .plate {
+    --step: 2px;
+    --face: var(--px-wood);
+    --shine: inset 0 2px var(--px-wood-light);
+    color: var(--px-on-wood);
+  }
+  .plate[data-active] {
+    --frame: var(--px-on-wood);
+    --inset: 4px;
+    --shine: inset 0 2px rgb(255 255 255 / 0.45), inset 0 -2px rgb(36 26 48 / 0.25);
+    color: var(--px-ink);
+  }
+
+  .primary,
+  .plain {
+    --step: 2px;
+    display: flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.375rem 1rem;
+    font-family: var(--px-font-title);
+    font-size: 1.125rem;
+    font-weight: 600;
+    font-size-adjust: none;
+    line-height: 1.1;
+    font-variant-ligatures: none;
+    word-spacing: 0.1em;
+    text-align: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .primary {
+    --face: var(--px-leaf);
+    --frame: var(--px-honey);
+    --inset: 4px;
+    --shine:
+      inset 0 var(--step) var(--px-leaf-light), inset 0 calc(-1 * var(--step)) var(--px-leaf-dark);
+    color: var(--px-on-leaf);
+  }
+  .plain {
+    --face: var(--px-parchment);
+    --shine:
+      inset 0 var(--step) var(--px-parchment-light),
+      inset 0 calc(-1 * var(--step)) var(--px-parchment-dark);
+    color: var(--px-ink);
+  }
+  .big {
+    --step: 3px;
+    min-height: 3.75rem;
+    font-size: 1.25rem;
+  }
+  .primary.big {
+    --inset: 6px;
+  }
+  .primary:active:not(:disabled),
+  .plain:active:not(:disabled),
+  .choice:active:not(:disabled) {
+    translate: 0 2px;
+  }
+  .primary:disabled,
+  .plain:disabled {
+    --face: #a78f77;
+    --frame: transparent;
+    --shine: 0 0 transparent;
+    color: var(--px-ink);
+    cursor: not-allowed;
+  }
+
+  /* One value of a setting. */
+  .choice {
+    --step: 2px;
+    --face: transparent;
+    --line: transparent;
+    display: flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0.25rem 0.875rem;
+    color: var(--px-on-wood-soft);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .choice[aria-checked='true'] {
+    --face: var(--px-parchment);
+    --line: var(--px-wood-dark);
+    --shine: inset 0 2px var(--px-parchment-light), inset 0 -2px var(--px-parchment-dark);
+    color: var(--px-ink);
+  }
+
+  .field {
+    width: 100%;
+    height: 3.25rem;
+    border: 2px solid var(--px-wood-dark);
+    background-color: var(--px-parchment-light);
+    box-shadow: inset 0 3px var(--px-parchment-dark);
+    padding: 0 0.875rem;
+    color: var(--px-ink);
+    font-size: 1.125rem;
+  }
+  .field::placeholder {
+    color: var(--px-ink-soft);
+    opacity: 1;
+  }
+
+  .text {
+    align-items: center;
+    padding: 0 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  .primary:focus-visible,
+  .plain:focus-visible,
+  .choice:focus-visible,
+  .field:focus-visible,
+  .text:focus-visible {
+    outline: 3px solid var(--duel-focus, #efe7d4);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .primary:hover:not(:disabled) {
+      --face: var(--px-leaf-dark);
+    }
+    .plain:hover:not(:disabled) {
+      --face: var(--px-parchment-light);
+    }
+    .choice:hover:not([aria-checked='true']) {
+      color: var(--px-on-wood);
+    }
+  }
+
+  /* Warm light from above in hard steps, on top of the calm colour of the game. */
+  .lantern {
+    background-image: radial-gradient(
+      ellipse 85% 60% at 50% -12%,
+      rgb(238 185 71 / 0.13) 0 34%,
+      rgb(238 185 71 / 0.09) 34% 56%,
+      rgb(238 185 71 / 0.05) 56% 78%,
+      rgb(238 185 71 / 0.02) 78% 100%,
+      transparent 100%
+    );
+  }
+}
+
+@media (forced-colors: active) {
+  .panel,
+  .sheet,
+  .plate,
+  .primary,
+  .plain,
+  .choice[aria-checked='true'] {
+    border: 2px solid;
+  }
+}

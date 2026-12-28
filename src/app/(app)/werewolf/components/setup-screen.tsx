@@ -1,49 +1,57 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { BackLink } from '@/components/game/back-link';
+import { PixelButton, pixelButtonClass, PixelPanel } from '@/components/pixel';
 import type { Result } from '@/util/types';
 
 import { createGame, joinGame } from '../actions';
 import { errorMessage } from '../i18n';
-import { BLACK } from '../palette';
+import { useI18n } from './locale';
+import { StageProvider } from './stage';
 import {
+  CalmSwitch,
   inputClass,
   LocaleToggle,
   PageShell,
-  primaryButtonClass,
+  readLastGame,
   readStoredName,
+  Root,
   RulesButton,
-  secondaryButtonClass,
   storeName,
-  useI18n,
 } from './ui';
 
-type Pending = 'create' | 'join' | null;
+type Kind = 'create' | 'join';
+
+const noSubscription = () => () => {};
+
+function FormError({ text }: { text: string }) {
+  return (
+    <p role="alert" className="text-lg font-bold text-[#9f2f45]">
+      {text}
+    </p>
+  );
+}
 
 export function SetupScreen() {
   const router = useRouter();
   const { locale, t } = useI18n();
-  const [pending, setPending] = useState<Pending>(null);
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [joinError, setJoinError] = useState<string | null>(null);
-  const createNameRef = useRef<HTMLInputElement>(null);
-  const joinNameRef = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState<Kind | null>(null);
+  const [error, setError] = useState<{ kind: Kind; code: string } | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const lastGame = useSyncExternalStore(noSubscription, readLastGame, () => null);
 
   useEffect(() => {
-    const stored = readStoredName();
-    for (const input of [createNameRef.current, joinNameRef.current]) {
-      if (input && !input.value) input.value = stored;
-    }
+    if (nameRef.current && !nameRef.current.value) nameRef.current.value = readStoredName();
   }, []);
 
   const submit = async (
-    kind: Exclude<Pending, null>,
+    kind: Kind,
     name: string,
     action: () => Promise<Result<{ gameId: string }>>,
-    setError: (error: string | null) => void,
   ) => {
     if (pending) return;
     setPending(kind);
@@ -51,135 +59,109 @@ export function SetupScreen() {
     try {
       const result = await action();
       if (!result.success) {
-        setError(result.error);
+        setError({ kind, code: result.error });
         setPending(null);
         return;
       }
       storeName(name);
       router.push(`/werewolf/${result.data.gameId}`);
     } catch {
-      setError('NETWORK');
+      setError({ kind, code: 'NETWORK' });
       setPending(null);
     }
   };
 
   return (
-    <div lang={locale}>
-      <PageShell
-        color={BLACK}
-        header={
-          <div className="pt-[calc(env(safe-area-inset-top)+0.5rem)]">
-            <BackLink locale={locale} />
-          </div>
-        }
-      >
-        <header className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-5xl font-bold tracking-tight md:text-7xl">{t.title}</h1>
-            <p className="mt-2 max-w-xl text-base leading-relaxed text-(--muted) md:mt-4 md:text-lg">
-              {t.subtitle}
-            </p>
-          </div>
-          <div className="-mr-2 flex shrink-0 flex-col items-end">
-            <RulesButton t={t} locale={locale} />
-            <LocaleToggle t={t} locale={locale} />
-          </div>
-        </header>
-
-        <div className="mt-12 grid grid-cols-1 gap-12 md:mt-16 md:grid-cols-2 md:gap-16">
-          <form
-            className="flex flex-col gap-6 md:max-w-md"
-            aria-labelledby="ww-create-heading"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const name = String(new FormData(e.currentTarget).get('name') ?? '');
-              submit('create', name, () => createGame(name), setCreateError);
-            }}
-          >
-            <div className="flex flex-col gap-2">
-              <h2 id="ww-create-heading" className="text-2xl font-semibold md:text-3xl">
-                {t.createHeading}
-              </h2>
-              <p className="text-base text-(--muted)">{t.createHint}</p>
-            </div>
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-medium">{t.nameLabel}</span>
-              <input
-                ref={createNameRef}
-                name="name"
-                required
-                maxLength={20}
-                autoComplete="nickname"
-                placeholder={t.namePlaceholder}
-                className={inputClass}
-              />
-            </label>
-            {createError && (
-              <p role="alert" className="text-base font-semibold">
-                {errorMessage(t, createError)}
-              </p>
+    <Root lang={locale}>
+      <StageProvider scene={null}>
+        <PageShell
+          title={t.title}
+          start={<BackLink locale={locale} className="ml-0 text-lg" />}
+          end={<LocaleToggle />}
+        >
+          <PixelPanel className="flex flex-col gap-4">
+            <p className="text-xl leading-snug">{t.subtitle}</p>
+            {lastGame && (
+              <Link href={`/werewolf/${lastGame}`} className={pixelButtonClass()}>
+                {t.resumeGame(lastGame)}
+              </Link>
             )}
-            <button type="submit" className={primaryButtonClass} disabled={pending !== null}>
-              {t.create}
-            </button>
-          </form>
-
-          <form
-            className="flex flex-col gap-6 md:max-w-md"
-            aria-labelledby="ww-join-heading"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const data = new FormData(e.currentTarget);
-              const code = String(data.get('code') ?? '')
-                .trim()
-                .toUpperCase();
-              const name = String(data.get('name') ?? '');
-              submit('join', name, () => joinGame(code, name), setJoinError);
-            }}
-          >
-            <div className="flex flex-col gap-2">
-              <h2 id="ww-join-heading" className="text-2xl font-semibold md:text-3xl">
-                {t.joinHeading}
-              </h2>
-              <p className="text-base text-(--muted)">{t.joinHint}</p>
-            </div>
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-medium">{t.codeLabel}</span>
-              <input
-                name="code"
-                required
-                minLength={4}
-                maxLength={4}
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                placeholder="ABCD"
-                className={`${inputClass} font-semibold tracking-[0.3em] uppercase`}
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span className="text-sm font-medium">{t.nameLabel}</span>
-              <input
-                ref={joinNameRef}
-                name="name"
-                required
-                maxLength={20}
-                autoComplete="nickname"
-                placeholder={t.namePlaceholder}
-                className={inputClass}
-              />
-            </label>
-            {joinError && (
-              <p role="alert" className="text-base font-semibold">
-                {errorMessage(t, joinError)}
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const name = nameRef.current?.value ?? '';
+                submit('create', name, () => createGame(name));
+              }}
+            >
+              <label className="flex flex-col gap-1">
+                <span className="text-lg font-bold">{t.nameLabel}</span>
+                <input
+                  ref={nameRef}
+                  name="name"
+                  required
+                  maxLength={20}
+                  autoComplete="nickname"
+                  placeholder={t.namePlaceholder}
+                  className={inputClass}
+                />
+              </label>
+              {error?.kind === 'create' && <FormError text={errorMessage(t, error.code)} />}
+              <PixelButton
+                type="submit"
+                look={lastGame ? 'secondary' : 'primary'}
+                aria-describedby="ww-create-hint"
+                disabled={pending !== null}
+              >
+                {t.create}
+              </PixelButton>
+              <p id="ww-create-hint" className="text-lg leading-snug">
+                {t.createHint}
               </p>
-            )}
-            <button type="submit" className={secondaryButtonClass} disabled={pending !== null}>
-              {t.join}
-            </button>
-          </form>
-        </div>
-      </PageShell>
-    </div>
+            </form>
+          </PixelPanel>
+
+          <PixelPanel>
+            <form
+              className="flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!nameRef.current?.reportValidity()) return;
+                const name = nameRef.current.value;
+                const code = String(new FormData(e.currentTarget).get('code') ?? '')
+                  .trim()
+                  .toUpperCase();
+                submit('join', name, () => joinGame(code, name));
+              }}
+            >
+              <p className="text-xl leading-snug">{t.joinHint}</p>
+              <label className="flex flex-col gap-1">
+                <span className="text-lg font-bold">{t.codeLabel}</span>
+                <input
+                  name="code"
+                  required
+                  minLength={4}
+                  maxLength={4}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  placeholder="ABCD"
+                  className={`${inputClass} font-bold tracking-[0.3em] uppercase`}
+                />
+              </label>
+              {error?.kind === 'join' && <FormError text={errorMessage(t, error.code)} />}
+              <PixelButton type="submit" look="secondary" disabled={pending !== null}>
+                {t.join}
+              </PixelButton>
+            </form>
+          </PixelPanel>
+
+          <PixelPanel className="flex flex-col gap-1">
+            <CalmSwitch />
+            <RulesButton wide />
+          </PixelPanel>
+        </PageShell>
+      </StageProvider>
+    </Root>
   );
 }

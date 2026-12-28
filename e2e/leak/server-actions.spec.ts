@@ -35,7 +35,7 @@ import { expectNoLeak, personaCookie } from './sweep';
  * 1. Anonym: jede Action mit `[{}]`. Nichts darf etwas preisgeben, und private Actions dürfen
  *    kein Ergebnis liefern.
  * 2. Jede Persona mit IDs, Codes und Namen des fremden Mandanten (ohne eigenen Mandanten: A
- *    und B). Bet-, Werwolf- und Murderi-Actions, lesend wie schreibend. Erwartet wird eine
+ *    und B). Bet-, Werwolf-, Murderi- und Duell-Actions, lesend wie schreibend. Erwartet wird eine
  *    Ablehnung; schreibende Actions ändern also nur etwas, wenn ein Wächter fehlt.
  *
  * 3. Fehlerpfade: jede Action mit eigener Persona und vergifteten Argumenten (Nullbyte, keine
@@ -156,6 +156,7 @@ const ERROR_PROBE_PERSONA: Record<SurfaceClass, PersonaName> = {
   'bet-user': 'betA',
   'werewolf-game': 'wwHostA',
   'murderi-game': 'muPlayerA',
+  'duel-room': 'duHostA',
 };
 
 test.describe('Fehlerpfade ohne SQL- und Stacktrace-Text', () => {

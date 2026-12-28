@@ -42,7 +42,7 @@ export function StatementPhase() {
         ref={buttonRef}
         type="button"
         onClick={guard(nextStatement)}
-        className="absolute inset-0 block h-full w-full cursor-pointer text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
+        className="absolute inset-0 block h-full w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
       >
         <span className="mx-auto flex h-full w-full max-w-2xl flex-col justify-center pt-[calc(env(safe-area-inset-top)+4rem)] pr-[max(1.5rem,env(safe-area-inset-right))] pb-[max(1.5rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] lg:max-w-4xl">
           <span

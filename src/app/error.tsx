@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { getErrorMessage } from '@/util/error';
+import { getPublicErrorMessage } from '@/util/error';
 
 const primaryClass =
-  'inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-white px-6 py-3 text-base font-semibold text-black outline-none transition-[filter,transform] duration-150 hover:brightness-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:active:scale-100 sm:w-auto';
+  'inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-white px-6 py-3 text-base font-semibold text-black transition-[filter,transform] duration-150 hover:brightness-90 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none motion-reduce:active:scale-100 sm:w-auto';
 const secondaryClass =
-  'inline-flex min-h-11 w-full items-center justify-center rounded-xl px-6 py-3 text-base font-semibold text-white outline-none transition-colors duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:w-auto';
+  'inline-flex min-h-11 w-full items-center justify-center rounded-xl px-6 py-3 text-base font-semibold text-white transition-colors duration-150 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none sm:w-auto';
 
 export default function Error({
   error,
@@ -15,8 +15,7 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const message =
-    getErrorMessage(error).trim() || 'An unexpected error occurred. Please try again.';
+  const message = getPublicErrorMessage(error);
 
   return (
     <div className="min-h-dvh w-full bg-black text-white">

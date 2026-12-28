@@ -136,7 +136,7 @@ export function BottleMode({
         onClick={(e) => {
           if (e.detail === 0) spin(1, 0.3 + Math.random() * 0.4);
         }}
-        className="absolute inset-0 z-10 block h-full w-full cursor-pointer touch-none outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
+        className="absolute inset-0 z-10 block h-full w-full cursor-pointer touch-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
       />
 
       <p className="sr-only" aria-live="polite">

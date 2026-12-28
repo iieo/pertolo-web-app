@@ -152,7 +152,7 @@ export function MazeClient() {
       <div className="flex shrink-0 items-center pt-2">
         <Link
           href="/"
-          className="-ml-2 flex min-h-12 items-center gap-2 rounded-xl px-2 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-white"
+          className="-ml-2 flex min-h-12 items-center gap-2 rounded-xl px-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-white"
         >
           <X size={20} aria-hidden />
           Beenden
@@ -280,7 +280,7 @@ export function MazeClient() {
               <button
                 type="button"
                 autoFocus
-                className="flex min-h-14 w-full items-center justify-center rounded-xl bg-white px-6 text-base font-semibold text-black transition-colors duration-150 outline-none hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
+                className="flex min-h-14 w-full items-center justify-center rounded-xl bg-white px-6 text-base font-semibold text-black transition-colors duration-150 hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
                 onClick={() => {
                   const text = `Blind Maze #${day}\n${deaths} Deaths\n${steps} Steps\nKannst du mich schlagen?`;
                   navigator.clipboard.writeText(text).then(

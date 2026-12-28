@@ -33,7 +33,7 @@ export function SecretPhase({ onQuit }: { onQuit: () => void }) {
         type="button"
         aria-label={`${isTruth ? 'Wahrheit' : 'Bluff'}. Tippen für das nächste Wort`}
         onClick={guarded(nextWord)}
-        className="@container flex h-full w-full flex-1 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-[max(3rem,env(safe-area-inset-bottom))] text-center outline-none focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
+        className="@container flex h-full w-full flex-1 cursor-pointer flex-col items-center justify-center overflow-hidden px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-[max(3rem,env(safe-area-inset-bottom))] text-center focus-visible:outline-2 focus-visible:-outline-offset-8 focus-visible:outline-current"
       >
         <span className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 lg:max-w-3xl">
           <span className="block text-base font-medium wrap-break-word hyphens-auto md:text-xl">
