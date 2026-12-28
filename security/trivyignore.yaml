@@ -9,11 +9,4 @@
 #     expired_at: 2027-01-31
 #
 # Dieselben Ausnahmen wie auditConfig.ignoreGhsas in pnpm-workspace.yaml, gleiche Daten.
-vulnerabilities:
-  - id: CVE-2026-118663 # GHSA-rmxm-3fg6-px4f
-    paths: ['pnpm-lock.yaml']
-    statement: >-
-      @hono/node-server 1.19.19 über prisma > @prisma/dev, optionale Peer-Abhängigkeit von
-      better-auth. Fix nur in 2.x, @prisma/dev pinnt 1.19.9 exakt. Die App nutzt Drizzle,
-      `prisma dev` läuft nie.
-    expired_at: 2027-01-04
+vulnerabilities: []
