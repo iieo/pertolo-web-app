@@ -13,6 +13,7 @@ import {
 } from '@/db/schema';
 import { Result } from '@/util/types';
 
+import { cleanUpSometimes } from './lib/clean-up';
 import { EngineAction, applyAction, startGame as startEngine } from './lib/engine';
 import { logWerewolfError } from './lib/log';
 import {
@@ -143,6 +144,7 @@ export async function createGame(rawName: string): Promise<Result<{ gameId: stri
   const name = normalizeName(rawName);
   if (!name) return fail('INVALID_NAME');
   try {
+    cleanUpSometimes();
     if (await tooManyNewGames()) return fail('BUSY');
     for (let attempt = 0; attempt < 10; attempt++) {
       const gameId = generateCode();
@@ -193,6 +195,7 @@ export async function joinGame(
   const token = newToken();
 
   try {
+    cleanUpSometimes();
     const result = await db.transaction(async (tx): Promise<Result<{ token: string | null }>> => {
       const game = await lockGame(tx, gameId);
       if (!game) return fail('GAME_NOT_FOUND');

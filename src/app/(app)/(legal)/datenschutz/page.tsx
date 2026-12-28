@@ -444,11 +444,11 @@ function PrivacyPolicy() {
         <p className="mb-4">
           Bei Werwolf speichern wir auf unserem Server die eingegebenen Namen, den Code des Spiels,
           die Rollen, den Spielstand und die Zeitpunkte der letzten Aktivit&auml;t. Ein Cookie merkt
-          sich, welcher Platz Ihnen geh&ouml;rt. Es l&auml;uft nach zw&ouml;lf Stunden ab. Eine
-          automatische L&ouml;schung dieser Spiele gibt es derzeit nicht. Wer das Spiel vor dem
-          Start verl&auml;sst, wird daraus entfernt. Verl&auml;sst die letzte Person es vor dem
-          Start, wird das ganze Spiel gel&ouml;scht. Gespielte Spiele bleiben gespeichert, bis wir
-          sie von Hand l&ouml;schen.
+          sich, welcher Platz Ihnen geh&ouml;rt. Es l&auml;uft nach zw&ouml;lf Stunden ab. Wer das
+          Spiel vor dem Start verl&auml;sst, wird daraus entfernt. Verl&auml;sst die letzte Person
+          es vor dem Start, wird das ganze Spiel gel&ouml;scht. Alle anderen Spiele werden 30 Tage
+          nach der letzten Aktivit&auml;t zur L&ouml;schung f&auml;llig. Gel&ouml;scht werden sie,
+          sobald danach wieder jemand Werwolf spielt.
         </p>
         <h3 className="mt-8 mb-2 text-xl font-semibold text-white">
           Spielst&auml;nde und Einstellungen auf Ihrem Ger&auml;t

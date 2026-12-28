@@ -115,6 +115,9 @@ jobs:
       - name: Online-Räume der Duelle testen
         run: pnpm exec vitest run "src/app/(app)/duels/room"
 
+      - name: Löschung alter Werwolf-Spiele testen
+        run: pnpm exec vitest run "src/app/(app)/werewolf/lib/clean-up.test.ts"
+
       - name: Build
         run: pnpm build
 
