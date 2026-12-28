@@ -33,6 +33,7 @@ Requires `DATABASE_URL` in `.env`. Copy `.env.example` to get started.
   - `drink/` — drink task game: players enter names, pick a category, cycle through tasks
   - `imposter/` — impostor word game: one player gets a different word
   - `bco-trainer/` — sheet music / note trainer using `abcjs`
+  - `tiefenrausch/`: idle game in German only. The page just frames the plain HTML/JS game in `public/tiefenrausch/` (no build step, classic scripts, save in localStorage `tiefengluehen-v1`), which is exempt from the design rules, ESLint and Prettier
   - `(legal)/` — impressum / datenschutz static pages
 - `src/app/api/` — REST API routes (docs served via Swagger)
 

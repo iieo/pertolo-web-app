@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#061228">
+<title>Tiefenrausch</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 17a11 11 0 0 1 22 0z' fill='%23ff9ec7'/><path d='M9 18v9M16 18v11M23 18v9' stroke='%23ffd0e4' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="scene">
+  <h1 class="vh">Tiefenrausch</h1>
+  <canvas id="sea" aria-hidden="true"></canvas>
+  <button id="hero" type="button" aria-label="Qualle antippen und Bier zapfen"></button>
+  <div id="hud">
+    <div id="light">0 Bier</div>
+    <div id="rate"></div>
+    <div id="depth"><span id="zone"></span><span class="bar" aria-hidden="true"><i id="zonebar"></i></span></div>
+    <div id="boost" hidden></div>
+  </div>
+  <p id="hint">Tippe die Qualle an, um Bier zu zapfen</p>
+  <div id="map" role="group" aria-label="Meereskarte" hidden><div id="pbubs"></div></div>
+  <button id="event" type="button" hidden><canvas aria-hidden="true"></canvas></button>
+  <button id="sound" type="button" aria-label="Ton" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15 9q2.500 3 0 6M17.500 6.500q4.500 5.500 0 11"/><path class="off" d="M15.500 9.500l5 5M20.500 9.500l-5 5"/></svg>
+  </button>
+  <div id="fight" hidden>
+    <div id="units"></div>
+    <p id="flog" role="status"></p>
+    <p id="intent"></p>
+  </div>
+  <div id="cmds" hidden tabindex="-1"></div>
+  <div id="toast" role="status"></div>
+</main>
+<aside id="shop" aria-label="Ausbau">
+  <div id="tabs" role="tablist" aria-label="Bereiche">
+    <button type="button" role="tab" id="t-war" aria-selected="true">Kampf</button>
+    <button type="button" role="tab" id="t-world" aria-selected="false" tabindex="-1">Welt</button>
+    <button type="button" role="tab" id="t-pub" aria-selected="false" tabindex="-1">Kneipe</button>
+    <button type="button" role="tab" id="t-pearl" aria-selected="false" tabindex="-1">Talente</button>
+  </div>
+  <div id="guide">
+    <div><small id="goaltext"></small><b id="steptext"></b></div>
+    <button class="btn main" id="stepgo" type="button">Los</button>
+    <button id="stepskip" type="button" aria-label="Vorschlag für 3 Minuten ausblenden" title="Später">×</button>
+  </div>
+  <div class="seg" id="subs" role="group" aria-label="Bereich der Kneipe" hidden>
+    <button type="button" class="segb" id="t-life">Gäste</button>
+    <button type="button" class="segb" id="t-lab">Forschung</button>
+    <button type="button" class="segb" id="t-luck">Glück</button>
+    <button type="button" class="segb" id="t-ach">Erfolge</button>
+  </div>
+  <section class="panel" role="tabpanel" aria-labelledby="t-war">
+    <div class="pad">
+      <div id="war" tabindex="-1"></div>
+      <label class="switch" id="autofight" hidden><input type="checkbox" role="switch" data-auto="fight"><span><b>Automatisch kämpfen</b><small>Leichte Gegner besiegt dein Team nebenbei</small></span></label>
+    </div>
+  </section>
+  <section class="panel" role="tabpanel" aria-labelledby="t-world" hidden>
+    <div class="pad" id="world">
+      <div class="sheet" id="wpause" hidden><p>Die Ausbreitung pausiert, solange du kämpfst.</p><button class="btn main" id="wback" type="button">Zurück zum Kampf</button></div>
+      <div id="wbody">
+      <div><b class="big" id="wtitle"></b><small id="wbonus"></small></div>
+      <div id="wbars" hidden>
+        <div id="wmain"><b id="wdrunk"></b><small id="wtipsy"></small><span class="bar two" aria-hidden="true"><i id="wbar1"></i><i id="wbar2"></i></span></div>
+        <div id="wptbox"><b id="wpts"></b><small>Punkte</small></div>
+        <div id="wlg"><b id="wleague"></b><span class="bar" aria-hidden="true"><i id="wbar3"></i></span></div>
+      </div>
+      <div class="seg" id="wspeed" role="group" aria-label="Tempo" hidden>
+        <button type="button" class="segb" data-a="speed:0">Pause</button><button type="button" class="segb" data-a="speed:1">1×</button><button type="button" class="segb" data-a="speed:2">2×</button><button type="button" class="segb" data-a="speed:4">4×</button>
+      </div>
+      <div id="wcard" tabindex="-1"></div>
+      <div id="wups" hidden tabindex="-1"></div>
+      <button class="btn" id="wquit" type="button" data-a="quit" hidden>Runde aufgeben</button>
+      <p class="lead" id="wnote">Die Ausbreitung läuft nur, solange du mitspielst, und pausiert im Kampf. Jede Gästeart in deiner Kneipe macht sie 2 % schneller.</p>
+      </div>
+    </div>
+  </section>
+  <section class="panel" role="tabpanel" aria-labelledby="t-life" hidden>
+    <div class="pad">
+      <fieldset>
+        <legend>Menge pro Kauf</legend>
+        <label><input type="radio" name="qty" value="1" checked><span>1×</span></label>
+        <label><input type="radio" name="qty" value="10"><span>10×</span></label>
+        <label><input type="radio" name="qty" value="max"><span>Max</span></label>
+      </fieldset>
+      <div class="list" id="list"></div>
+      <button class="btn more" id="morelist" type="button"></button>
+      <p class="mystery" id="mystery"></p>
+    </div>
+  </section>
+  <section class="panel" role="tabpanel" aria-labelledby="t-lab" hidden>
+    <div class="pad"><p class="lead">Forschung wirkt sofort und hält bis zum nächsten Abtauchen.</p><button class="btn main" id="laball" type="button" hidden></button><div class="list" id="lab"></div><p class="mystery" id="labnext"></p><button class="btn more" id="morelab" type="button"></button></div>
+  </section>
+  <section class="panel" role="tabpanel" aria-labelledby="t-pearl" hidden>
+    <div class="pad">
+      <p class="caps" id="pearlcount"></p>
+      <div class="seg" id="branches" role="group" aria-label="Zweig"></div>
+      <div id="tree"></div>
+      <div id="talent">
+        <div aria-live="polite"><b id="tname"></b><small id="ttext"></small></div>
+        <button class="btn main" id="learn" type="button"></button>
+      </div>
+      <div id="divebox">
+        <span class="ico" id="pearlico"></span>
+        <div><b>Abtauchen</b><small id="pearlinfo"></small></div>
+        <button class="btn main" id="dive" type="button"></button>
+        <small id="divenote"></small>
+      </div>
+      <p class="lead">Talente behältst du für immer. Ausgegebene Perlen zählen weiter für deinen Bonus.</p>
+      <button class="link" id="respec" type="button" hidden>Talente neu verteilen</button>
+    </div>
+  </section>
+  <section class="panel" role="tabpanel" aria-labelledby="t-luck" hidden>
+    <div class="pad">
+      <p class="lead" id="lucklock">Das Hinterzimmer öffnet, sobald du 500 Bier gezapft hast.</p>
+      <div id="casino">
+        <fieldset>
+          <legend>Einsatz</legend>
+          <label><input type="radio" name="bet" value=".01" checked><span>1 %</span></label>
+          <label><input type="radio" name="bet" value=".1"><span>10 %</span></label>
+          <label><input type="radio" name="bet" value=".5"><span>50 %</span></label>
+        </fieldset>
+        <div class="machine" id="slot">
+          <h2>Muschelautomat</h2>
+          <div id="reels" aria-hidden="true"><span></span><span></span><span></span></div>
+          <button class="btn main" id="spin" type="button"></button>
+          <details><summary>Gewinne und Chancen</summary><ul id="pays"></ul></details>
+        </div>
+        <div class="machine" id="wheelbox">
+          <h2>Strudelrad</h2>
+          <canvas id="wheel" width="480" height="500" aria-hidden="true"></canvas>
+          <button class="btn main" id="turn" type="button"></button>
+          <small>Zwölf gleich große Felder: 6-mal nichts, 2-mal ×1, 3-mal ×2, 1-mal ×3. Im Schnitt kommen 92 % zurück.</small>
+        </div>
+        <p id="luckmsg" role="status"></p>
+        <p class="lead">Gespielt wird nur mit Bier, nie mit echtem Geld. Auf Dauer gewinnt das Haus. Gewinne zählen nicht für Tiefe und Perlen.</p>
+      </div>
+    </div>
+  </section>
+  <section class="panel" role="tabpanel" aria-labelledby="t-ach" tabindex="0" hidden>
+    <div class="pad">
+      <div id="quest">
+        <span class="ico" id="questico"></span>
+        <div><b id="questtext"></b><small id="questinfo"></small><span class="bar" aria-hidden="true"><i id="questbar"></i></span></div>
+      </div>
+      <p class="lead" id="achinfo"></p>
+      <ul id="achs"></ul>
+      <button class="btn" id="reset" type="button">Neu anfangen</button>
+    </div>
+  </section>
+</aside>
+<dialog id="dlg" aria-labelledby="dt" aria-describedby="dp">
+  <h2 id="dt"></h2><p id="dp"></p>
+  <div class="row"><button class="btn" id="dno" type="button">Abbrechen</button><button class="btn main" id="dyes" type="button"></button></div>
+</dialog>
+<script src="creatures.js"></script>
+<script src="creatures2.js"></script>
+<script src="foes.js"></script>
+<script src="scene.js"></script>
+<script src="icons.js"></script>
+<script src="icons2.js"></script>
+<script src="icons3.js"></script>
+<script src="world.js"></script>
+<script src="fx.js"></script>
+<script src="fx2.js"></script>
+<script src="talents.js"></script>
+<script src="guide.js"></script>
+<script src="battle.js"></script>
+<script src="plague.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

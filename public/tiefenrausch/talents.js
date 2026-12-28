@@ -1,0 +1,71 @@
+'use strict';
+/* Talentbaum: vier Zweige mit je drei Spalten. req = Talent darüber. ids nie umbenennen, Spielstände speichern sie. */
+const BRANCHES = [['help', 'Helfer'], ['pub', 'Bier'], ['war', 'Kämpfer'], ['sea', 'Meere']];
+const SKILLS = [
+  {b:'help', id:'helper', col:1, row:0, name:'Kleine Helfer',      cost:[2, 5, 10, 20, 40],   text:l => l === 1 ? 'Eine Garnele zapft einmal pro Sekunde' : `Garnelen zapfen ${l}-mal pro Sekunde`},
+  {b:'help', id:'crab',   col:0, row:1, req:'helper', name:'Flinke Krabbe',      cost:[3, 7, 15],  text:l => `Dein Pegel hält ${l} ${l === 1 ? 'Sekunde' : 'Sekunden'} länger`},
+  {b:'help', id:'brain',  col:0, row:2, req:'crab',   name:'Braumeister Krake',  cost:[10],        text:() => 'Größere Krüge kosten nur noch die Hälfte'},
+  {b:'help', id:'net',    col:0, row:3, req:'brain',  name:'Blasenfänger',       cost:[18],        text:() => 'Fängt alle Blasen von selbst, auch auf der Karte'},
+  {b:'help', id:'arm',    col:1, row:1, req:'helper', name:'Starker Arm',        cost:[4, 12, 40, 120, 400], text:l => `Jeder Tipp bringt zusätzlich ${l} % deines Ertrags pro Sekunde`},
+  {b:'help', id:'stand',  col:1, row:2, req:'arm',    name:'Standfest',          cost:[8, 25, 80], text:l => `Dein Pegel verstärkt Tipps bis auf das ${nf(2 + l * .5, 1)}-Fache`},
+  {b:'help', id:'shrimp', col:1, row:3, req:'stand',  name:'Garnelenschwarm',    cost:[30, 90, 300, 1000], text:l => `Garnelen zapfen ${l * 50} % mehr`},
+  {b:'help', id:'order',  col:2, row:1, req:'helper', name:'Bierdeckelliste',    cost:[3, 9, 30],  text:l => `Aufträge bringen ${l * 50} % mehr Bier`},
+  {b:'help', id:'sleep',  col:2, row:2, req:'order',  name:'Rausch ausschlafen', cost:[3, 8],      text:l => `In Pausen zapfen deine Stammgäste mit ${10 + l * 10} % Kraft`},
+  {b:'help', id:'night',  col:2, row:3, req:'sleep',  name:'Nachtschicht',       cost:[12, 40, 120, 350], text:l => `In Pausen wird bis zu ${8 + l * 4} Stunden gezapft`},
+
+  {b:'pub', id:'luck',    col:1, row:0, name:'Promilleglück',      cost:[1, 3, 8],             text:l => `${4 + l * 3} % der Tipps funkeln und bringen das Zehnfache`},
+  {b:'pub', id:'bubble',  col:0, row:1, req:'luck',   name:'Freibierfreund',     cost:[3, 6, 12],  text:l => `Freibier dauert ${20 + l * 10} Sekunden`},
+  {b:'pub', id:'sharky',  col:0, row:2, req:'bubble', name:'Haiflüsterer',       cost:[6, 20, 70], text:l => `Haie und Geschenkblasen bringen ${l * 50} % mehr Bier`},
+  {b:'pub', id:'diver',   col:0, row:3, req:'sharky', name:'Perlentaucher',      cost:[25, 80, 250, 800, 2500], text:l => `Beim Abtauchen findest du ${l * 10} % mehr Perlen`},
+  {b:'pub', id:'tapxl',   col:1, row:1, req:'luck',   name:'Riesenzapfhahn',     cost:[4, 10, 30, 90, 270], text:l => `Du zapfst ${l * 15} % mehr Bier`},
+  {b:'pub', id:'book',    col:1, row:2, req:'tapxl',  name:'Altes Braubuch',     cost:[8, 25, 75], text:l => `Forschung kostet ${l * 15} % weniger`},
+  {b:'pub', id:'memory',  col:1, row:3, req:'book',   name:'Filmriss-Schutz',    cost:[60, 250, 900], text:l => `Beim Abtauchen behältst du deine ersten ${l * 3} Forschungen`},
+  {b:'pub', id:'endless', col:1, row:4, req:'memory', name:'Fass ohne Ende',     cost:Array.from({length:40}, (_, l) => Math.round(150 * 1.6 ** l)), text:l => `Du zapfst ${l * 10} % mehr Bier. Dieses Talent geht immer weiter`},
+  {b:'pub', id:'saver',   col:2, row:1, req:'luck',   name:'Happy Hour',         cost:[5, 10, 20, 40], text:l => `Stammgäste kosten ${l * 5} % weniger`},
+  {b:'pub', id:'school',  col:2, row:2, req:'saver',  name:'Stammtisch',         cost:[4, 10, 20], text:l => `Du startest jeden Tauchgang mit ${l * 10} Plankton und ${l * 5} Seepferdchen`},
+  {b:'pub', id:'full',    col:2, row:3, req:'school', name:'Volle Hütte',        cost:[20, 60, 200, 700], text:l => `Jede Gästeart in deiner Kneipe bringt ${l} % mehr Bier`},
+
+  {b:'war', id:'claws',   col:1, row:0, name:'Scharfe Scheren',    cost:[2, 4, 8, 16, 32],     text:l => `Deine Kämpfer machen ${l * 10} % mehr Schaden`},
+  {b:'war', id:'armor',   col:0, row:1, req:'claws',  name:'Dickes Fell',        cost:[3, 6, 12, 24, 48], text:l => `Deine Kämpfer haben ${l * 10} % mehr Ausdauer`},
+  {b:'war', id:'preheat', col:0, row:2, req:'armor',  name:'Vorglühen',          cost:[15, 60],    text:l => `Deine Kämpfer starten mit ${l} Kraft mehr`},
+  {b:'war', id:'relay',   col:0, row:3, req:'preheat', name:'Fliegender Wechsel', cost:[35],       text:() => 'Wer eingewechselt wird, ist in dieser Runde in Deckung'},
+  {b:'war', id:'eye',     col:1, row:1, req:'claws',  name:'Falkenauge',         cost:[5, 18, 60], text:l => `${l * 4} % mehr Volltreffer`},
+  {b:'war', id:'mood',    col:1, row:2, req:'eye',    name:'Stimmungskanone',    cost:[12, 40, 130], text:l => `Die Stimmung im Kampf steigt ${l * 20} % schneller`},
+  {b:'war', id:'mixer',   col:1, row:3, req:'mood',   name:'Barkeeper',          cost:[30, 100, 320], text:l => `Kombos machen ${50 + l * 15} % statt 50 % mehr Schaden`},
+  {b:'war', id:'four',    col:1, row:4, req:'mixer',  name:'Vierer mit Fass',    cost:[400],       text:() => 'Du nimmst vier statt drei Tiere mit in den Kampf'},
+  {b:'war', id:'loot',    col:2, row:1, req:'claws',  name:'Beutezug',           cost:[6, 15, 30], text:l => `Siege bringen ${l * 50} % mehr Bier`},
+  {b:'war', id:'corks',   col:2, row:2, req:'loot',   name:'Korkensammler',      cost:[10, 35, 110], text:l => `Kämpfe bringen ${l * 20} % mehr Kronkorken`},
+  {b:'war', id:'camp',    col:2, row:3, req:'corks',  name:'Trainingslager',     cost:[20, 70, 220], text:l => `Dein Team bekommt ${l * 20} % mehr Erfahrung`},
+  {b:'war', id:'horn',    col:2, row:4, req:'camp',   name:'Prost-Ruf',          cost:[20],        text:() => 'Dein Team gewinnt Kämpfe gegen leichte Gegner nebenbei'},
+
+  {b:'sea', id:'wcash',   col:1, row:0, name:'Startkapital',       cost:[4, 12, 40],           text:l => `Du beginnst jedes Meer mit ${l * 3} Punkten mehr`},
+  {b:'sea', id:'wwind',   col:0, row:1, req:'wcash',  name:'Rückenwind',         cost:[6, 20, 60, 180, 540], text:l => `Bier breitet sich ${l * 8} % schneller aus`},
+  {b:'sea', id:'wtwo',    col:0, row:2, req:'wwind',  name:'Zweite Theke',       cost:[90],        text:() => 'Du startest zusätzlich in einem Nachbarmeer'},
+  {b:'sea', id:'wbub',    col:1, row:1, req:'wcash',  name:'Dicke Blasen',       cost:[8, 45],     text:l => `Blasen auf der Karte bringen ${l} ${l === 1 ? 'Punkt' : 'Punkte'} mehr`},
+  {b:'sea', id:'wsale',   col:1, row:2, req:'wbub',   name:'Mengenrabatt',       cost:[15, 50, 160], text:l => `Ausbauten auf der Karte kosten ${l * 7} % weniger`},
+  {b:'sea', id:'wfame',   col:1, row:3, req:'wsale',  name:'Weltruhm',           cost:[80, 300, 1200], text:l => `Jedes bekehrte Meer bringt ${25 + l * 5} % statt 25 % mehr Bier`},
+  {b:'sea', id:'wlaw',    col:2, row:1, req:'wcash',  name:'Gute Anwälte',       cost:[6, 20, 60, 180, 540], text:l => `Die Nüchternheitsliga arbeitet ${l * 5} % langsamer`},
+  {b:'sea', id:'wguard',  col:2, row:2, req:'wlaw',   name:'Eigene Türsteher',   cost:[25, 90],    text:l => `Bei einer Razzia hast du ${45 + l * 15} Sekunden Zeit`},
+];
+/* Roter Faden durch das Spiel. at = Reiter, view = Ansicht im Kampfbereich */
+const GOALS = [
+  {name:'Such dir deinen ersten Kämpfer aus', at:'war', view:'team', ok:() => S.team.length > 0},
+  {name:'Gewinne deinen ersten Kampf', at:'war', view:'foes', ok:() => S.stage > 1},
+  {name:'Hol dir 10 Plankton', at:'life', now:() => [S.own[0], 10]},
+  {name:'Trainiere eine Attacke', at:'war', view:'team', ok:() => Object.values(S.crew).some(u => u.rk.some((r, k) => r > (k < 2 ? 1 : 0)))},
+  {name:'Heuere ein zweites Tier an', at:'war', view:'team', ok:() => Object.keys(S.crew).length > 1},
+  {name:'Besiege den ersten Boss', at:'war', view:'foes', now:() => [Math.min(5, S.stage - 1), 5]},
+  {name:'Erforsche etwas', at:'lab', ok:() => S.lab.length > 0 || S.dives > 0},
+  {name:'Bekehre das Heimatmeer', at:'world', ok:() => S.world.n > 0},
+  {name:'Tauch zum ersten Mal ab', at:'pearl', ok:() => S.dives > 0},
+  {name:'Lerne drei Talente', at:'pearl', now:() => [Object.values(S.skills).reduce((a, b) => a + b, 0), 3]},
+  {name:'Gewinne 15 Kämpfe', at:'war', view:'foes', now:() => [S.stage - 1, 15]},
+  {name:'Heuere sechs Tiere an', at:'war', view:'team', now:() => [Object.keys(S.crew).length, 6]},
+  {name:'Bekehre drei Weltmeere', at:'world', now:() => [S.world.n, 3]},
+  {name:'Gewinne 30 Kämpfe', at:'war', view:'foes', now:() => [S.stage - 1, 30]},
+  {name:'Hol dir alle Gästearten', at:'life', now:() => [S.own.filter(n => n > 0).length, KINDS.length]},
+  {name:'Heuere den Leviathan an', at:'war', view:'team', ok:() => !!S.crew[17]},
+  {name:'Mach alle acht Weltmeere zu Stammgästen', at:'world', now:() => [S.world.n, 8]},
+];
+const goalOk = g => g.ok ? g.ok() : g.now()[0] >= g.now()[1];
+const goalCaps = i => 10 + i * 5;

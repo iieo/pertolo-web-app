@@ -52,6 +52,7 @@ export const PAGE_CLASSES: Record<string, SurfaceClass> = {
   'src/app/(app)/never-have-i-ever/page.tsx': 'public',
   'src/app/(app)/quiz/page.tsx': 'public',
   'src/app/(app)/spin-the-bottle/page.tsx': 'public',
+  'src/app/(app)/tiefenrausch/page.tsx': 'public',
   'src/app/(app)/wavelength/page.tsx': 'public',
   'src/app/(app)/werewolf/[gameId]/page.tsx': 'werewolf-game',
   'src/app/(app)/werewolf/page.tsx': 'public',

@@ -138,6 +138,13 @@ const GAMES: Tile[] = [
     bg: '#0077B6',
     fg: WHITE,
   },
+  {
+    href: '/tiefenrausch',
+    title: 'Tiefenrausch',
+    description: 'Run a pub under the sea. Solo, in German.',
+    bg: '#FFB703',
+    fg: INK,
+  },
 ];
 
 const TOOLS: Tile[] = [
