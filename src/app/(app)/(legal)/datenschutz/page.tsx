@@ -411,6 +411,63 @@ function PrivacyPolicy() {
           Welche Cookies und Dienste auf dieser Website eingesetzt werden, k&ouml;nnen Sie dieser
           Datenschutzerkl&auml;rung entnehmen.
         </p>
+        <h3 className="mt-8 mb-2 text-xl font-semibold text-white">Spiele auf mehreren Handys</h3>
+        <p className="mb-4">
+          Die meisten Spiele laufen nur auf Ihrem Ger&auml;t. Wenn Sie ein Spiel zu zweit auf zwei
+          Handys spielen, speichern wir auf unserem Server die eingegebenen Vornamen, einen
+          zuf&auml;lligen Code f&uuml;r den Raum und den Verlauf des Spiels. Dazu geh&ouml;ren die
+          gew&auml;hlten Einstellungen, der Spielstand, die Zahl der Siege, die Zeitpunkte der
+          letzten Aktivit&auml;t und Texte, die Sie im Spiel eintippen. Au&szlig;erdem
+          &uuml;bermittelt das Handy, das den Raum &ouml;ffnet, die Nummern zuletzt gezeigter Fragen
+          und W&ouml;rter, damit sie sich nicht gleich wiederholen. Sie k&ouml;nnen statt Ihres
+          Vornamens auch einen Spitznamen verwenden.
+        </p>
+        <p className="mb-4">
+          Ein Cookie merkt sich, welcher Platz im Raum Ihnen geh&ouml;rt. Es gilt nur f&uuml;r
+          diesen Raum und l&auml;uft nach 30 Tagen ab. Bis der Beitritt best&auml;tigt ist, liegt
+          zus&auml;tzlich ein Zufallswert im Speicher des Browser-Tabs, damit Sie es nach einem
+          Verbindungsabbruch noch einmal versuchen k&ouml;nnen.
+        </p>
+        <p className="mb-4">
+          R&auml;ume, denen niemand beigetreten ist, werden zwei Tage nach der letzten
+          Aktivit&auml;t zur L&ouml;schung f&auml;llig, alle anderen nach 30 Tagen. Gel&ouml;scht
+          werden sie, sobald danach wieder jemand auf zwei Handys spielt.
+        </p>
+        <p className="mb-4">
+          Damit niemand massenhaft R&auml;ume &ouml;ffnet oder Codes err&auml;t, z&auml;hlen wir
+          neue R&auml;ume und falsche Codes je IP-Adresse. Die IP-Adresse selbst speichern wir dabei
+          nicht, sondern nur einen daraus mit einem geheimen Schl&uuml;ssel berechneten Wert (Hash).
+          Der Schl&uuml;ssel wechselt t&auml;glich. Die Z&auml;hler werden nach einer Stunde zur
+          L&ouml;schung f&auml;llig und auf demselben Weg wie die R&auml;ume entfernt.
+        </p>
+        <h3 className="mt-8 mb-2 text-xl font-semibold text-white">Werwolf</h3>
+        <p className="mb-4">
+          Bei Werwolf speichern wir auf unserem Server die eingegebenen Namen, den Code des Spiels,
+          die Rollen, den Spielstand und die Zeitpunkte der letzten Aktivit&auml;t. Ein Cookie merkt
+          sich, welcher Platz Ihnen geh&ouml;rt. Es l&auml;uft nach zw&ouml;lf Stunden ab. Eine
+          automatische L&ouml;schung dieser Spiele gibt es derzeit nicht. Wer das Spiel vor dem
+          Start verl&auml;sst, wird daraus entfernt. Verl&auml;sst die letzte Person es vor dem
+          Start, wird das ganze Spiel gel&ouml;scht. Gespielte Spiele bleiben gespeichert, bis wir
+          sie von Hand l&ouml;schen.
+        </p>
+        <h3 className="mt-8 mb-2 text-xl font-semibold text-white">
+          Spielst&auml;nde und Einstellungen auf Ihrem Ger&auml;t
+        </h3>
+        <p className="mb-4">
+          Spielst&auml;nde der Spiele auf einem Handy, eingegebene Namen und Einstellungen wie
+          Sprache oder Ton speichert Ihr Browser im lokalen Speicher (Local Storage) Ihres
+          Ger&auml;ts. Damit viele Spiele auch ohne Internet funktionieren, legt der Browser
+          au&szlig;erdem Seiten, Bilder und Programmdateien in seinem Offline-Speicher ab. Diese
+          Daten bleiben auf Ihrem Ger&auml;t, bis Sie sie in den Einstellungen Ihres Browsers
+          l&ouml;schen.
+        </p>
+        <h3 className="mt-8 mb-2 text-xl font-semibold text-white">Rechtsgrundlage</h3>
+        <p className="mb-4">
+          Wir verarbeiten diese Daten, um die von Ihnen gew&uuml;nschten Spiele bereitzustellen und
+          vor Missbrauch zu sch&uuml;tzen. Rechtsgrundlage ist unser berechtigtes Interesse daran
+          (Art. 6 Abs. 1 lit. f DSGVO). Die Speicherung auf Ihrem Ger&auml;t ist f&uuml;r die
+          gew&uuml;nschten Funktionen erforderlich (&sect;&nbsp;25 Abs. 2 Nr. 2 TDDDG).
+        </p>
       </section>
 
       <section className="mb-12">

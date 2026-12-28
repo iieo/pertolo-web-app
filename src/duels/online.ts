@@ -1,9 +1,8 @@
 /**
- * Playing on two phones needs the table `duel_rooms`. As long as this is false, every online entry
- * point is hidden and the server refuses rooms without touching the database. Set it to true once
- * the migration has run in production. NEXT_PUBLIC_DUELS_ONLINE=1 switches it on for tests.
+ * Playing on two phones needs the tables `duel_rooms` and `duel_limits`. False hides every online
+ * entry point, and the server refuses rooms without touching the database.
  */
-const LIVE: boolean = false;
+const LIVE: boolean = true;
 
 export const ONLINE_ENABLED = LIVE || process.env.NEXT_PUBLIC_DUELS_ONLINE === '1';
 

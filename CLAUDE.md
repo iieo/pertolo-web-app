@@ -64,7 +64,7 @@ Games for exactly two people, on one phone (offline) or on two phones. Guide for
 - Look: cosy pixel art (night, wood, parchment, lantern light, fonts and colours from `src/components/pixel`). This replaces the plain style of the other games here. Still no emojis and no chips; the pixel font is only for titles, buttons and scores. The explanation is the centre of every setup screen and always reachable in a game through "Regeln"
 - `src/duels/catalog.ts`: all games. `ready: false` hides the tile on `/duels`
 - A new game needs: catalog entry, game folder, page in `src/app/(app)/duels/<slug>/`, entries in `engines.ts`, `room/[code]/game-clients.tsx`, `PAGES` in `public/sw.js` and `e2e/leak/manifest.ts`. `catalog.test.ts` checks this
-- Online rooms (`src/app/(app)/duels/room/`, `src/duels/server/`, tables `duel_rooms` and `duel_limits`) are off until `LIVE` in `src/duels/online.ts` is true, which needs the migration in production first. `NEXT_PUBLIC_DUELS_ONLINE=1` switches them on for tests. Only `engine.view(state, seat)` may leave the server, never the state
+- Online rooms (`src/app/(app)/duels/room/`, `src/duels/server/`, tables `duel_rooms` and `duel_limits`) are on. `LIVE = false` in `src/duels/online.ts` switches them off everywhere; `NEXT_PUBLIC_DUELS_ONLINE=1` switches them on again for tests. Only `engine.view(state, seat)` may leave the server, never the state
 - `pnpm test:duels` runs all engine tests
 - Exceptions from the design rules below: a cover screen between turns in games with secrets, and a turn display with controls on game screens
 
